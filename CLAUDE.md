@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working with this repository.
 
 ## What This Is
 
-Spark — career discovery platform for Rwandan students. RIASEC + Big Five personality assessment, career matching (150+ careers), reality quizzes, mentor marketplace, school recommendations. Largest codebase in Christian's projects.
+Pave (formerly Spark, then OpportunityMap): career discovery platform for Rwandan students. RIASEC + Big Five personality assessment, career matching (150+ careers), reality quizzes, mentor marketplace, school recommendations. Largest codebase in Christian's projects.
 
 ## Commands
 
