@@ -1,6 +1,7 @@
 # Pave
 
-**Find the career path that fits you.**
+**Find the career path that fits you.**<br>
+**Find opportunities faster in Rwanda.**
 
 Pave asks someone about their actual situation in Rwanda — their S4–S6 combination, what
 people already come to them for, how much study they can commit to, whether they have a
@@ -15,10 +16,24 @@ Not a personality label. Not American salary averages. A next step.
 ## Links
 
 - **Live prototype:** [opportunitymap.vercel.app](https://opportunitymap.vercel.app) *(deployed under the previous name)*
-- **Repo:** [github.com/irachrist1/pave](https://github.com/irachrist1/pave)
+- **Repo:** [github.com/christian-tonny/pave](https://github.com/christian-tonny/pave)
+- **Linear project:** [Pave](https://linear.app/irachrist1/project/pave-aec559584f7f)
 
-Pave was previously called OpportunityMap, and before that Spark. Those are renames of the
-same project, not separate products.
+---
+
+## History
+
+The product is Pave. These older names are its history, not separate products.
+
+| Name | What happened to it |
+| --- | --- |
+| Spark | The first name of this repo. Renamed to OpportunityMap. |
+| OpportunityMap | Renamed to Pave. The live link still uses this name. |
+| Ikaze | Another former name for Pave. |
+| SkillSync (also written SkillsSync) | AI skills-to-jobs matching for Rwanda: skill gaps, learning paths and salary projections. Absorbed into Pave. Its code is still in [its own private repo](https://github.com/christian-tonny/SkillSync), and matching skills to jobs is not built here yet. |
+
+Older notes say Spark was absorbed into SkillSync. It was the other way round: Spark became
+Pave, and Pave absorbed SkillSync.
 
 ---
 
@@ -43,6 +58,9 @@ Career simulations, mentor matching as the front door, a Dream Bar, curriculum G
 company and university admin sides, and any personality label without a next step attached.
 The existing careers library, assessments, mentor booking and dashboards are still in the
 repo and still work — they are just no longer the front door.
+
+Pave is not Coursera, not a destiny score and not a finished GPS. Curriculum GPS, an offline
+app and a national mentor marketplace are directions for later. None of them has shipped.
 
 ---
 
