@@ -55,7 +55,7 @@ test('the 25-question assessment saves suggestions atomically and deletion resto
   const {me} = await student();
   const assessmentId = await me.run(ctx => ctx.db.insert('assessments',{
     type:'interests',title:'Test only',duration:1,icon:'',description:'',questionCount:25,
-    questions:Object.keys(answers).map((id,i)=>({id,text:'Test question',type:i<12||i>=18&&i<22?'scale':'multiple_choice',options:['a','b','c','d']}))
+    questions:Object.keys(answers).map((id,i)=>({id,text:'Test question',type:i<12||i>=18&&i<22?'scale':'multiple_choice',options:i<18?['a','b']:['a','b','c','d']}))
   }));
   await assert.rejects(me.mutation(api.assessments.saveResult,{assessmentId,answers}),/score/i);
   assert.equal(await me.query(api.studentProfiles.myPath),null);
@@ -87,4 +87,15 @@ test('failed saves stay on the question, and results and dashboard do not substi
     assert.doesNotMatch(page(name), /matchPercentage \|\| 0|perfect match|fits you best/i);
   }
   assert.match(page('dashboard/student'),/studentProfiles.myPath/);
+});
+
+test('a stale assessment labelled 25 questions cannot displace the supported one', () => {
+  const { canScoreAssessment } = require('../lib/assessment-algorithm.ts');
+  const questions = Object.keys(answers).map((id, i) => i < 12 || (i >= 18 && i < 22)
+    ? { id, type:'scale' }
+    : { id, type:'multiple_choice', options:Array(i < 18 ? 2 : 4).fill('test') });
+  assert.equal(canScoreAssessment({ questionCount:25, questions:questions.slice(0,12) }), false);
+  assert.equal(canScoreAssessment({ questionCount:25, questions }), true);
+  questions[0] = { id:'q1', type:'multiple_choice', options:['test'] };
+  assert.equal(canScoreAssessment({ questionCount:25, questions }), false);
 });

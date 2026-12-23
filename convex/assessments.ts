@@ -1,5 +1,5 @@
 import { lastAssessment, updatePath } from "./studentProfiles";
-import { calculateProfileFromAnswers, getTop3RIASEC, matchStudentToCareers } from "../lib/assessment-algorithm";
+import { canScoreAssessment, calculateProfileFromAnswers, getTop3RIASEC, matchStudentToCareers } from "../lib/assessment-algorithm";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./users";
@@ -82,8 +82,7 @@ export const saveResult = mutation({
   handler: async (ctx, { assessmentId, answers }) => {
     const user = await getCurrentUserOrThrow(ctx);
     const assessment = await ctx.db.get(assessmentId);
-    if (!assessment || assessment.questionCount !== 25 || assessment.questions.length !== 25 ||
-        assessment.questions.some(({ id }, index) => id !== `q${index + 1}`)) {
+    if (!assessment || !canScoreAssessment(assessment)) {
       throw new Error("Could not score this assessment.");
     }
     const profile = calculateProfileFromAnswers(answers);

@@ -7,6 +7,19 @@
  * Based on ASSESSMENT_RESEARCH.md
  */
 
+/** Some older assessments claim 25 questions but use a different scale. */
+export function canScoreAssessment(assessment: {
+  questionCount: number;
+  questions: { id: string; type: string; options?: string[] }[];
+}) {
+  return assessment.questionCount === 25 && assessment.questions.length === 25 &&
+    assessment.questions.every(({ id, type, options }, i) => {
+      if (id !== `q${i + 1}`) return false;
+      if (i < 12 || (i >= 18 && i < 22)) return type === "scale";
+      return type === "multiple_choice" && options?.length === (i < 18 ? 2 : 4);
+    });
+}
+
 export interface RIASECScore {
   realistic: number;      // 0-180 scale
   investigative: number;  // 0-180 scale

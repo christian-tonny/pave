@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { canScoreAssessment } from '@/lib/assessment-algorithm';
 import { Spinner } from '@/components/loading-skeleton';
 
 export default function AssessmentQuestionsPage() {
@@ -14,27 +15,17 @@ export default function AssessmentQuestionsPage() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Fetch assessments and careers from Convex
   const assessments = useQuery(api.assessments.list);
   const [error, setError] = useState("");
   const saveResult = useMutation(api.assessments.saveResult);
   const trackEvent = useMutation(api.analytics.trackEvent);
 
-  const assessment =
-    assessments && assessments.length > 0
-      ? assessments.reduce((latest, current) =>
-          current.questionCount > latest.questionCount ? current : latest
-        )
-      : null;
+  const assessment = assessments?.find(canScoreAssessment);
   const questions = assessment?.questions ?? [];
   const assessmentId = assessment?._id;
   const assessmentQuestionCount = assessment?.questionCount ?? 0;
-  const isAssessmentMalformed = assessment
-    ? assessment.questionCount !== 25 || !Array.isArray(questions) || questions.length !== 25
-    : false;
-
   useEffect(() => {
-    if (!assessmentId || isAssessmentMalformed) {
+    if (!assessmentId) {
       return;
     }
 
@@ -45,7 +36,7 @@ export default function AssessmentQuestionsPage() {
         questionCount: assessmentQuestionCount,
       },
     });
-  }, [assessmentId, assessmentQuestionCount, isAssessmentMalformed, trackEvent]);
+  }, [assessmentId, assessmentQuestionCount, trackEvent]);
 
   if (assessments === undefined) {
     return (
@@ -58,27 +49,7 @@ export default function AssessmentQuestionsPage() {
     );
   }
 
-  if (!assessments || assessments.length === 0) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-xl font-bold text-gray-700">No assessments available</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!assessment) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-xl font-bold text-gray-700">No assessment available</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isAssessmentMalformed) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-xl">
@@ -87,10 +58,10 @@ export default function AssessmentQuestionsPage() {
             These questions are unavailable. Please try again later.
           </p>
           <button
-            onClick={() => router.push('/assessments')}
+            onClick={() => router.push('/interview')}
             className="px-6 py-3 bg-primary text-white font-bold uppercase border-3 border-black shadow-brutal"
           >
-            Back to Assessments
+            Take the interview
           </button>
         </div>
       </div>
