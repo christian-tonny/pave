@@ -104,7 +104,8 @@ export function OpportunityList({ guestAnswers }: { guestAnswers?: Answers }) {
                   <span className="mt-4 block text-sm text-pave-soft">You already have</span>
                   <span className="mt-1 block text-pave-forest">{match.matched.join(' · ')}</span>
                   {!open && <span className="mt-4 inline-flex items-center gap-2 text-sm text-pave-clay">
-                    {match.gaps.length ? 'Check the gaps' : 'Check the next intake'} <ArrowRight className="w-4 h-4" />
+                    {match.gaps.length === 1 ? `Practise ${match.gaps[0]}` : match.gaps.length
+                      ? `${match.gaps.length} more skills to check` : 'Check the next intake'} <ArrowRight className="w-4 h-4" />
                   </span>}
                 </button>
                 {open && <OpportunityDetail match={match} practice={profile.practice} onAnswer={async (skill, answer) => {

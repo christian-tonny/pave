@@ -8,6 +8,10 @@ import type { Answers } from './types';
 const ANSWERS_KEY = 'pave.interview.answers.v1';
 const VERSION_KEY = 'pave.interview.version';
 
+function answerKey(userId?: string) {
+  return userId ? `pave.interview.draft.v${RESULT_VERSION}.${userId}` : ANSWERS_KEY;
+}
+
 function available(): boolean {
   try {
     return typeof window !== 'undefined' && Boolean(window.localStorage);
@@ -16,15 +20,15 @@ function available(): boolean {
   }
 }
 
-export function loadAnswers(): Answers {
+export function loadAnswers(userId?: string): Answers {
   if (!available()) return {};
   try {
     const storedVersion = Number(window.localStorage.getItem(VERSION_KEY) ?? RESULT_VERSION);
-    if (storedVersion !== RESULT_VERSION) {
+    if (!userId && storedVersion !== RESULT_VERSION) {
       clearAnswers();
       return {};
     }
-    const raw = window.localStorage.getItem(ANSWERS_KEY);
+    const raw = window.localStorage.getItem(answerKey(userId));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object') return {};
@@ -42,21 +46,22 @@ export function loadAnswers(): Answers {
   }
 }
 
-export function saveAnswers(answers: Answers): boolean {
+export function saveAnswers(answers: Answers, userId?: string): boolean {
   if (!available()) return false;
   try {
-    window.localStorage.setItem(ANSWERS_KEY, JSON.stringify(answers));
-    window.localStorage.setItem(VERSION_KEY, String(RESULT_VERSION));
+    window.localStorage.setItem(answerKey(userId), JSON.stringify(answers));
+    if (!userId) window.localStorage.setItem(VERSION_KEY, String(RESULT_VERSION));
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearAnswers(): void {
+export function clearAnswers(userId?: string): void {
   if (!available()) return;
   try {
-    window.localStorage.removeItem(ANSWERS_KEY);
+    window.localStorage.removeItem(answerKey(userId));
+    if (userId) return;
     window.localStorage.removeItem(GUEST_PROFILE);
     window.localStorage.removeItem(VERSION_KEY);
   } catch {

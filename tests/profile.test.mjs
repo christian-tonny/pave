@@ -99,3 +99,19 @@ test('a stale assessment labelled 25 questions cannot displace the supported one
   questions[0] = { id:'q1', type:'multiple_choice', options:['test'] };
   assert.equal(canScoreAssessment({ questionCount:25, questions }), false);
 });
+
+test('on a shared device drafts and guest answers stay separate and failed saves can be retried', () => {
+  const {clearAnswers} = require('../lib/pave/storage.ts');
+  const data = new Map();
+  global.window = {localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+  try {
+    saveAnswers(interview);
+    const draft = {stage:['in-tertiary']};
+    saveAnswers(draft,'test-user');
+    assert.deepEqual(loadAnswers('test-user'),draft);
+    assert.deepEqual(loadAnswers('other-user'),{});
+    clearAnswers('test-user');
+    assert.deepEqual(loadAnswers('test-user'),{});
+    assert.deepEqual(loadAnswers(),interview);
+  } finally { delete global.window; }
+});

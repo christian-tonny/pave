@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
-import { useMutation, useQuery } from 'convex/react';
+import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { scoreInterview } from '@/lib/pave/match';
 import { isComplete, visibleQuestions } from '@/lib/pave/interview';
-import { loadAnswers, saveAnswers } from '@/lib/pave/storage';
+import { clearAnswers, loadAnswers, saveAnswers } from '@/lib/pave/storage';
 import type { Answers, InterviewQuestion } from '@/lib/pave/types';
 
 export default function InterviewPage() {
@@ -18,26 +18,28 @@ export default function InterviewPage() {
   const [index, setIndex] = useState(0);
   const [restored, setRestored] = useState(false);
 
-  const { isLoaded, isSignedIn } = useUser();
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { isLoading: authLoading } = useConvexAuth();
+  const userId = user?.id;
   const path = useQuery(api.studentProfiles.myPath, isSignedIn ? {} : 'skip');
   const finish = useMutation(api.studentProfiles.finishInterview);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isLoaded || (isSignedIn && path === undefined) || restored) return;
+    if (!isLoaded || (isSignedIn && (authLoading || path === undefined)) || restored) return;
     const retake = new URLSearchParams(window.location.search).has('retake');
-    const saved = isSignedIn ? {} : loadAnswers();
-    if (!retake && (path || isComplete(saved))) {
+    const saved = loadAnswers(userId);
+    if (!retake && (path || (!isSignedIn && isComplete(saved)))) {
       router.replace(path?.resultId ? `/assessment/results?id=${path.resultId}` : '/interview/results');
       return;
     }
     const questions = visibleQuestions(saved);
     const gap = questions.findIndex(question => !saved[question.id]?.length);
     setAnswers(saved);
-    setIndex(Math.max(0, gap));
+    setIndex(gap === -1 ? questions.length - 1 : gap);
     setRestored(true);
-  }, [isLoaded, isSignedIn, path, restored, router]);
+  }, [isLoaded, isSignedIn, path, restored, router, authLoading, userId]);
 
   const questions = useMemo(() => visibleQuestions(answers), [answers]);
   const total = questions.length;
@@ -53,8 +55,8 @@ export default function InterviewPage() {
 
   const commit = useCallback((next: Answers) => {
     setAnswers(next);
-    setError(!isSignedIn && !saveAnswers(next) ? 'We couldn’t save your answers on this device.' : '');
-  }, [isSignedIn]);
+    setError(!saveAnswers(next, userId) ? 'We couldn’t save your answers on this device.' : '');
+  }, [userId]);
 
   const goNext = useCallback(
     async (current: Answers) => {
@@ -67,8 +69,10 @@ export default function InterviewPage() {
       if (isComplete(current)) {
         setSaving(true);
         try {
-          if (isSignedIn) await finish({ answers: current });
-          else {
+          if (isSignedIn) {
+            await finish({ answers: current });
+            clearAnswers(userId);
+          } else {
             scoreInterview(current);
             if (!saveAnswers(current)) throw new Error('Storage unavailable');
           }
@@ -84,7 +88,7 @@ export default function InterviewPage() {
       const gap = upcoming.findIndex((item) => (current[item.id] ?? []).length === 0);
       if (gap !== -1) setIndex(gap);
     },
-    [index, router, saving, isSignedIn, finish],
+    [index, router, saving, isSignedIn, finish, userId],
   );
 
   const choose = useCallback(
@@ -251,8 +255,6 @@ export default function InterviewPage() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-
-
       </div>
     </div>
   );

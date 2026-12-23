@@ -77,9 +77,7 @@ export default function ResultsPage() {
 
   const active = result.matches[Math.min(activeIndex, result.matches.length - 1)];
 
-
   const schoolsBlock = active.programmes.length > 0 ? <SchoolsSection match={active} /> : null;
-
 
   return (
     <div className="min-h-screen bg-pave-paper text-pave-ink">

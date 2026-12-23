@@ -28,12 +28,12 @@ export function OpportunityDetail({ match, practice, onAnswer }: {
   }
 
   return (
-    <div className="mt-4 space-y-5">
+    <div className="mt-4 space-y-4">
       <p className="leading-relaxed text-pave-soft">{match.details}</p>
       {'skill' in step ? (
         <>
           <div>
-            <h3 className="text-sm text-pave-soft">Still to check</h3>
+            <h3 className="text-sm text-pave-soft">Also required</h3>
             <p className="mt-1">{match.gaps.join(' · ')}</p>
           </div>
           <section className="rounded-xl bg-pave-paper border border-pave-line p-4">
