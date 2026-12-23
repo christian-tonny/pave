@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { checkedDate } from '@/lib/pave/opportunities';
 import { isComplete, labelFor } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
-import { clearAnswers } from '@/lib/pave/storage';
 import { OpportunityList } from '@/components/pave/opportunity-list';
 import { SiteFooter } from '@/components/pave/site-footer';
 import type { InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
@@ -99,10 +98,7 @@ export default function ResultsPage() {
           <div className="flex flex-wrap gap-4 pt-2">
             <button
               type="button"
-              onClick={() => {
-                if (local) clearAnswers(userId);
-                router.push('/interview?retake=1');
-              }}
+              onClick={() => router.push('/interview?retake=1')}
               className="inline-flex items-center gap-2 text-pave-soft hover:text-pave-ink transition-colors pave-focus rounded-md"
             >
               <RotateCcw className="w-4 h-4" />

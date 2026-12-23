@@ -14,6 +14,7 @@ export default function InterviewPage() {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>({});
   const [index, setIndex] = useState(0);
+  const [retaking, setRetaking] = useState(false);
   const [restored, setRestored] = useState(false);
 
   const { path, local, userId, answers: saved, failed, finish } = useInterviewProfile();
@@ -23,7 +24,12 @@ export default function InterviewPage() {
   useEffect(() => {
     if (!saved || restored) return;
     const retake = new URLSearchParams(window.location.search).has('retake');
-    if (!retake && (path || isComplete(saved))) {
+    if (retake) {
+      setRetaking(true);
+      setRestored(true);
+      return;
+    }
+    if (path || isComplete(saved)) {
       router.replace(path?.resultId ? `/assessment/results?id=${path.resultId}` : '/interview/results');
       return;
     }
@@ -48,8 +54,10 @@ export default function InterviewPage() {
 
   const commit = useCallback((next: Answers) => {
     setAnswers(next);
+    // Local results share the draft key. Replace them only after a full retake.
+    if (retaking && local) return;
     setError(!saveAnswers(next, userId) ? 'We couldn’t save your answers on this device.' : '');
-  }, [userId]);
+  }, [userId, retaking, local]);
 
   const goNext = useCallback(
     async (current: Answers) => {
