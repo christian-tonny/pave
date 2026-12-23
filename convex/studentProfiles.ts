@@ -1,3 +1,4 @@
+import { verifyPractice } from "../lib/pave/practice";
 import { opportunitiesFor, skillOptions } from "../lib/pave/opportunities";
 import type { Id, Doc } from "./_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
@@ -130,7 +131,7 @@ function privateProfile(ctx: QueryCtx, userId: Id<"users">) {
 }
 
 export async function updatePath(ctx: MutationCtx, userId: Id<"users">,
-  changes: Partial<Pick<Doc<"pathProfiles">, "interview" | "resultId" | "skills">>) {
+  changes: Partial<Pick<Doc<"pathProfiles">, "interview" | "resultId" | "skills" | "practice">>) {
   const profile = await privateProfile(ctx, userId);
   if (profile) await ctx.db.patch(profile._id, changes);
   else await ctx.db.insert("pathProfiles", { userId, skills: [], ...changes });
@@ -158,8 +159,9 @@ export async function readPath(ctx: QueryCtx) {
   // Older students already have results. They can use them without a retake.
   const result = profile?.resultId ? await ctx.db.get(profile.resultId) : await lastAssessment(ctx, user._id);
   const skills = profile?.skills ?? [];
+  const practice = profile?.practice ?? [];
   if (profile?.interview && (!result || profile.interview.completedAt >= result.completedAt)) {
-    return { ...profile.interview, skills, resultId: null };
+    return { ...profile.interview, skills, practice, resultId: null };
   }
   if (!result) return null;
   const suggestions = await Promise.all(result.careerMatches.slice(0, 3).map(async match => {
@@ -168,7 +170,7 @@ export async function readPath(ctx: QueryCtx) {
     return career && { id: career._id, title: career.title };
   }));
   return { resultId: result._id, answers: null, completedAt: result.completedAt,
-    suggestions: suggestions.filter(item => item !== null), skills };
+    suggestions: suggestions.filter(item => item !== null), skills, practice };
 }
 
 export const myPath = query({ args: {}, handler: readPath });
@@ -186,4 +188,20 @@ export const saveSkills = mutation({
 export const opportunities = query({
   args: { id: v.optional(v.string()) },
   handler: async (ctx, { id }) => opportunitiesFor(await readPath(ctx), id),
+});
+
+export const practise = mutation({
+  args: { id: v.string(), skill: v.string(), answer: v.string() },
+  handler: async (ctx, { id, skill, answer }) => {
+    const user = await getCurrentUserOrThrow(ctx);
+    const path = await readPath(ctx);
+    if (!path) throw new Error("Finish the assessment first.");
+    const match = opportunitiesFor(path, id).matches?.[0];
+    const key = verifyPractice(match, skill, answer);
+    if (!key) return false;
+    if (!path.practice.includes(key)) {
+      await updatePath(ctx, user._id, { practice: [...path.practice, key] });
+    }
+    return true;
+  },
 });

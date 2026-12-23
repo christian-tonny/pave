@@ -10,14 +10,9 @@ import { api } from '@/convex/_generated/api';
 import { isComplete } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
 import { clearAnswers, loadAnswers } from '@/lib/pave/storage';
+import { OpportunityList } from '@/components/pave/opportunity-list';
 import { SiteFooter } from '@/components/pave/site-footer';
 import type { Answers, InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
-
-const FIT_LABEL: Record<PathMatch['fit'], string> = {
-  strong: 'Strong fit',
-  good: 'Good fit',
-  'worth-a-look': 'Worth a look',
-};
 
 function money(amount: number): string {
   return amount.toLocaleString('en-US');
@@ -81,37 +76,38 @@ export default function ResultsPage() {
   }
 
   const active = result.matches[Math.min(activeIndex, result.matches.length - 1)];
-  const others = result.matches.filter((match) => match !== active);
+
 
   const schoolsBlock = active.programmes.length > 0 ? <SchoolsSection match={active} /> : null;
 
 
   return (
     <div className="min-h-screen bg-pave-paper text-pave-ink">
-      <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-16">
-        {/* Summary */}
-        <header>
-          <p className="text-xs uppercase tracking-[0.2em] text-pave-soft">Paths to explore</p>
-          <h1 className="mt-5 font-display text-3xl sm:text-4xl leading-tight text-balance">
-            {active.path.title}
-          </h1>
-          <p className="mt-4 text-lg text-pave-soft leading-relaxed text-pretty">{result.summary}</p>
+      <div className="container mx-auto max-w-3xl px-4 py-6 sm:py-12">
+        <OpportunityList guestAnswers={isSignedIn ? undefined : answers} />
+
+        <header className="mt-10 border-t border-pave-line pt-8">
+          <h1 className="font-display text-2xl sm:text-3xl">Paths to explore</h1>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {result.matches.map(({path}, index) => (
+              <button type="button" key={path.id} aria-pressed={activeIndex === index}
+                onClick={() => setActiveIndex(index)}
+                className={`min-h-[44px] text-left px-4 py-2 text-sm rounded-xl border pave-focus ${index === activeIndex
+                  ? 'border-pave-clay bg-pave-clay-soft text-pave-clay' : 'border-pave-line bg-white'}`}>
+                {path.title}
+              </button>
+            ))}
+          </div>
         </header>
 
-        {/* The path itself */}
-        <section className="mt-10 rounded-2xl border border-pave-line bg-white p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-pave-clay-soft text-pave-clay text-sm">
-              {FIT_LABEL[active.fit]}
-            </span>
-          </div>
-
-          <p className="mt-5 text-lg leading-relaxed">{active.path.tagline}</p>
+        <section className="mt-5 rounded-2xl border border-pave-line bg-white p-5 sm:p-8">
+          <h2 className="font-display text-xl">{active.path.title}</h2>
+          <p className="mt-3 text-lg leading-relaxed">{active.path.tagline}</p>
           <p className="mt-3 text-pave-soft leading-relaxed">{active.path.dayToDay}</p>
 
           {active.reasons.length > 0 ? (
             <div className="mt-7">
-              <h2 className="text-sm uppercase tracking-wider text-pave-soft">Why this fits you</h2>
+              <h2 className="text-sm uppercase tracking-wider text-pave-soft">What drew you here</h2>
               <ul className="mt-3 space-y-2.5">
                 {active.reasons.map((reason) => (
                   <li key={reason} className="flex gap-3 leading-relaxed">
@@ -150,34 +146,6 @@ export default function ResultsPage() {
         </section>
 
         {schoolsBlock}
-
-        {/* Other paths */}
-        {others.length > 0 ? (
-          <section className="mt-14">
-            <h2 className="font-display text-2xl">Also worth a look</h2>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {others.map((match) => (
-                <button
-                  key={match.path.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveIndex(result.matches.indexOf(match));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="text-left rounded-xl border border-pave-line bg-white p-5 hover:border-pave-soft/50 transition-colors pave-focus"
-                >
-                  <span className="block text-sm text-pave-soft">{FIT_LABEL[match.fit]}</span>
-                  <span className="mt-1 block text-lg">{match.path.title}</span>
-                  <span className="mt-2 block text-pave-soft leading-relaxed">{match.path.tagline}</span>
-                  <span className="mt-3 inline-flex items-center gap-1 text-sm text-pave-clay">
-                    Open this path
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
 
         {/* Housekeeping */}
         <section className="mt-14 border-t border-pave-line pt-8 space-y-4 text-sm text-pave-soft">

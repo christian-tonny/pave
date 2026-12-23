@@ -55,6 +55,7 @@ export default defineSchema({
   pathProfiles: defineTable({
     userId: v.id("users"),
     skills: v.array(v.string()),
+    practice: v.optional(v.array(v.string())),
     interview: v.optional(v.object({
       answers: v.record(v.string(), v.array(v.string())),
       suggestions: v.array(v.object({ id: v.string(), title: v.string() })),

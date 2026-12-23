@@ -57,8 +57,28 @@ export function clearAnswers(): void {
   if (!available()) return;
   try {
     window.localStorage.removeItem(ANSWERS_KEY);
+    window.localStorage.removeItem(GUEST_PROFILE);
     window.localStorage.removeItem(VERSION_KEY);
   } catch {
     // Nothing to do.
   }
+}
+
+const GUEST_PROFILE = 'pave.interview.skills.v1';
+
+export type GuestSkills = { skills: string[]; practice: string[] };
+
+export function loadGuestSkills(): GuestSkills {
+  try {
+    const data = JSON.parse(window.localStorage.getItem(GUEST_PROFILE) ?? 'null');
+    if (Array.isArray(data?.skills) && Array.isArray(data?.practice)
+      && [...data.skills, ...data.practice].every(value => typeof value === 'string')) return data;
+  } catch {
+    // Blocked storage will also surface on the next write.
+  }
+  return { skills: [], practice: [] };
+}
+
+export function saveGuestSkills(profile: GuestSkills) {
+  window.localStorage.setItem(GUEST_PROFILE, JSON.stringify(profile));
 }

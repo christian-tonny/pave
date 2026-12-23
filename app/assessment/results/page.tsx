@@ -10,6 +10,7 @@ import { Spinner } from '@/components/loading-skeleton';
 import { useConvexAuth } from '@/lib/hooks/useConvexAuth';
 import { useToast } from '@/lib/use-toast';
 import { ToastContainer } from '@/components/toast-container';
+import { OpportunityList } from '@/components/pave/opportunity-list';
 import { SchoolRecommendations } from '@/components/SchoolRecommendations';
 
 function AssessmentResultsContent() {
@@ -134,6 +135,10 @@ function AssessmentResultsContent() {
           <p className="text-2xl font-bold text-gray-700">
             {displayMatches.slice(0, 3).map(match => match.career?.title).join(" · ")}
           </p>
+        </div>
+
+        <div className="mx-auto max-w-3xl mb-10 rounded-2xl bg-pave-paper p-5">
+          <OpportunityList />
         </div>
 
         {/* Results Grid */}
