@@ -7,6 +7,19 @@
  * Based on ASSESSMENT_RESEARCH.md
  */
 
+/** Some older assessments claim 25 questions but use a different scale. */
+export function canScoreAssessment(assessment: {
+  questionCount: number;
+  questions: { id: string; type: string; options?: string[] }[];
+}) {
+  return assessment.questionCount === 25 && assessment.questions.length === 25 &&
+    assessment.questions.every(({ id, type, options }, i) => {
+      if (id !== `q${i + 1}`) return false;
+      if (i < 12 || (i >= 18 && i < 22)) return type === "scale";
+      return type === "multiple_choice" && options?.length === (i < 18 ? 2 : 4);
+    });
+}
+
 export interface RIASECScore {
   realistic: number;      // 0-180 scale
   investigative: number;  // 0-180 scale
@@ -75,7 +88,7 @@ export interface MatchResult {
   matchPercentage: number;
   interestScore: number;
   valueScore: number;
-  personalityScore: number;        // NEW
+  personalityScore?: number;       // NEW
   environmentScore: number;
   topRIASEC: string[];
   matchReasons: string[];
@@ -99,7 +112,7 @@ function normalize(vector: Record<string, number>): number[] {
  */
 function cosineSimilarity(vector1: Record<string, number>, vector2: Record<string, number>): number {
   const norm1 = normalize(vector1);
-  const norm2 = normalize(vector2);
+  const norm2 = normalize(Object.fromEntries(Object.keys(vector1).map(key => [key, vector2[key]])));
 
   const dotProduct = norm1.reduce((sum, val, i) => sum + val * norm2[i], 0);
 
@@ -121,6 +134,7 @@ export function getTop3RIASEC(profile: RIASECScore): string[] {
   ];
 
   return types
+    .filter(([, score]) => score > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([type]) => type);
@@ -242,20 +256,8 @@ function generateReasons(
 export function calculateCareerMatch(
   studentProfile: AssessmentProfile,
   career: Career
-): MatchResult {
-  // Skip careers without metadata
-  if (!career.interestProfile || !career.valueProfile || !career.workEnvironment) {
-    return {
-      careerId: career._id,
-      matchPercentage: 0,
-      interestScore: 0,
-      valueScore: 0,
-      personalityScore: 0,
-      environmentScore: 0,
-      topRIASEC: getTop3RIASEC(studentProfile.riasec),
-      matchReasons: ['This career needs updated assessment data'],
-    };
-  }
+): MatchResult | null {
+  if (!career.interestProfile || !career.valueProfile || !career.workEnvironment) return null;
 
   // 1. RIASEC Interest Match (40% weight)
   const interestMatch = cosineSimilarity(
@@ -270,13 +272,9 @@ export function calculateCareerMatch(
   );
 
   // 3. Personality Fit (20% weight) - NEW
-  let personalityMatch = 0.5; // Default neutral if no data
-  if (studentProfile.bigFive && career.personalityProfile) {
-    personalityMatch = cosineSimilarity(
-      studentProfile.bigFive,
-      career.personalityProfile
-    );
-  }
+  const personalityMatch = studentProfile.bigFive && career.personalityProfile
+    ? cosineSimilarity(studentProfile.bigFive, career.personalityProfile)
+    : undefined;
 
   // 4. Environment Fit (15% weight)
   let environmentMatch = 0;
@@ -291,16 +289,17 @@ export function calculateCareerMatch(
   const totalScore = (
     (interestMatch * 0.40) +
     (valueMatch * 0.25) +
-    (personalityMatch * 0.20) +
+    ((personalityMatch ?? 0) * 0.20) +
     (environmentMatch * 0.15)
-  ) * 100;
+  ) * 100 / (personalityMatch === undefined ? 0.8 : 1);
+  if (!Number.isFinite(totalScore)) return null;
 
   return {
     careerId: career._id,
     matchPercentage: Math.round(totalScore),
     interestScore: Math.round(interestMatch * 100),
     valueScore: Math.round(valueMatch * 100),
-    personalityScore: Math.round(personalityMatch * 100),
+    personalityScore: personalityMatch === undefined ? undefined : Math.round(personalityMatch * 100),
     environmentScore: Math.round(environmentMatch * 100),
     topRIASEC: getTop3RIASEC(studentProfile.riasec),
     matchReasons: generateReasons(studentProfile, career),
@@ -534,10 +533,14 @@ export function calculateProfileFromAnswers(answers: Record<string, number>): As
     ],
   };
 
+  if (Object.keys(answers).length !== Object.keys(scoringRules).length ||
+      Object.entries(scoringRules).some(([id, rules]) => !Number.isInteger(answers[id]) || !rules[answers[id]])) {
+    throw new Error("Could not score these answers.");
+  }
+
   // Process each answer
   Object.entries(answers).forEach(([questionId, optionIndex]) => {
     const rules = scoringRules[questionId];
-    if (!rules || optionIndex >= rules.length) return;
 
     const rule = rules[optionIndex];
 
@@ -607,7 +610,7 @@ export function matchStudentToCareers(
   careers: Career[],
   limit: number = 10
 ): MatchResult[] {
-  const matches = careers.map(career => calculateCareerMatch(studentProfile, career));
+  const matches = careers.map(career => calculateCareerMatch(studentProfile, career)).filter(match => match !== null);
 
   // Sort by match percentage (descending)
   matches.sort((a, b) => b.matchPercentage - a.matchPercentage);

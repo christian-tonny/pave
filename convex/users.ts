@@ -49,7 +49,8 @@ export async function requireAdminOrThrow(ctx: UserCtx) {
 export const current = query({
   args: {},
   handler: async (ctx) => {
-    return await getCurrentUser(ctx);
+    const user = await getCurrentUser(ctx);
+    return user && { ...user, hasPaths: true };
   },
 });
 
@@ -104,44 +105,46 @@ export const store = mutation({
       .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
       .first();
 
-    // If not found by token, check by email (for users created manually like admins)
+    // Old clients still send email and clerkId. Only the signed identity can
+    // link a pre-created record. A bound account never changes owners.
+    const verifiedEmail = identity.emailVerified === true ? identity.email?.trim() : undefined;
     if (!existingUser) {
-      existingUser = await ctx.db
-        .query("users")
-        .withIndex("by_email", (q) => q.eq("email", args.email))
-        .first();
+      if (!verifiedEmail) throw new Error("A verified email is required to link an account.");
+      existingUser = await ctx.db.query("users")
+        .withIndex("by_email", q => q.eq("email", verifiedEmail)).unique();
+      if (existingUser?.tokenIdentifier || (existingUser?.clerkId && existingUser.clerkId !== identity.subject)) {
+        throw new Error("This account is already linked.");
+      }
     }
 
     if (existingUser) {
       // Update existing user, preserving their role (important for admins!)
       await ctx.db.patch(existingUser._id, {
         tokenIdentifier: identity.tokenIdentifier, // Link Clerk to existing user
-        clerkId: args.clerkId,
-        email: args.email,
+        clerkId: identity.subject,
+        email: verifiedEmail ?? existingUser.email,
         firstName: args.firstName,
         lastName: args.lastName,
         avatar: args.avatar,
         phone: args.phone,
-        // IMPORTANT: Don't overwrite role if not provided (preserves admin role)
-        ...(args.role && { role: args.role }),
       });
       return existingUser._id;
     } else {
       // Create new user with default role as student
       const userId = await ctx.db.insert("users", {
         tokenIdentifier: identity.tokenIdentifier,
-        clerkId: args.clerkId,
-        email: args.email,
+        clerkId: identity.subject,
+        email: verifiedEmail!,
         firstName: args.firstName,
         lastName: args.lastName,
         avatar: args.avatar,
         phone: args.phone,
-        role: args.role || "student", // Default to student role
+        role: args.role && args.role !== "admin" ? args.role : "student",
         createdAt: Date.now(),
       });
 
       // If student, create student profile
-      if (!args.role || args.role === "student") {
+      if (!args.role || args.role === "student" || args.role === "admin") {
         await ctx.db.insert("studentProfiles", {
           userId: userId,
           gradeLevel: "Not specified",

@@ -4,31 +4,41 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { SignedOut } from '@clerk/nextjs';
+import { useInterviewProfile } from '@/lib/hooks/useInterviewProfile';
+import { scoreInterview } from '@/lib/pave/match';
 import { isComplete, visibleQuestions } from '@/lib/pave/interview';
-import { loadAnswers, saveAnswers } from '@/lib/pave/storage';
+import { clearAnswers, saveAnswers } from '@/lib/pave/storage';
 import type { Answers, InterviewQuestion } from '@/lib/pave/types';
 
 export default function InterviewPage() {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>({});
   const [index, setIndex] = useState(0);
+  const [retaking, setRetaking] = useState(false);
   const [restored, setRestored] = useState(false);
 
-  // Pick up an interview left half-finished, on this device — or go straight to the
-  // path if it is already answered.
+  const { path, local, userId, answers: saved, failed, finish } = useInterviewProfile();
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-    const saved = loadAnswers();
-    if (isComplete(saved) && Object.keys(saved).length > 0) {
-      router.replace('/interview/results');
+    if (!saved || restored) return;
+    const retake = new URLSearchParams(window.location.search).has('retake');
+    if (retake) {
+      setRetaking(true);
+      setRestored(true);
+      return;
+    }
+    if (path || isComplete(saved)) {
+      router.replace(path?.resultId ? `/assessment/results?id=${path.resultId}` : '/interview/results');
       return;
     }
     const questions = visibleQuestions(saved);
-    const firstUnanswered = questions.findIndex((question) => (saved[question.id] ?? []).length === 0);
+    const gap = questions.findIndex(question => !saved[question.id]?.length);
     setAnswers(saved);
-    setIndex(firstUnanswered === -1 ? Math.max(0, questions.length - 1) : firstUnanswered);
+    setIndex(gap === -1 ? questions.length - 1 : gap);
     setRestored(true);
-  }, [router]);
+  }, [saved, path, restored, router]);
 
   const questions = useMemo(() => visibleQuestions(answers), [answers]);
   const total = questions.length;
@@ -44,31 +54,47 @@ export default function InterviewPage() {
 
   const commit = useCallback((next: Answers) => {
     setAnswers(next);
-    saveAnswers(next);
-  }, []);
+    // Local results share the draft key. Replace them only after a full retake.
+    if (retaking && local) return;
+    setError(!saveAnswers(next, userId) ? 'We couldn’t save your answers on this device.' : '');
+  }, [userId, retaking, local]);
 
   const goNext = useCallback(
-    (current: Answers) => {
+    async (current: Answers) => {
+      if (saving) return;
       const upcoming = visibleQuestions(current);
       if (index < upcoming.length - 1) {
         setIndex(index + 1);
         return;
       }
       if (isComplete(current)) {
-        router.push('/interview/results');
+        setSaving(true);
+        try {
+          if (!local) {
+            await finish({ answers: current });
+            clearAnswers(userId);
+          } else {
+            scoreInterview(current);
+            if (!saveAnswers(current, userId)) throw new Error('Storage unavailable');
+          }
+          router.push('/interview/results');
+        } catch {
+          setError('We couldn’t save or score your answers. Please try again.');
+          setSaving(false);
+        }
         return;
       }
       // A changed answer can reopen an earlier question — go back to it rather
-      // than sitting on a dead "See my path" button.
+      // than sitting on a dead "See my paths" button.
       const gap = upcoming.findIndex((item) => (current[item.id] ?? []).length === 0);
       if (gap !== -1) setIndex(gap);
     },
-    [index, router],
+    [index, router, saving, local, finish, userId],
   );
 
   const choose = useCallback(
     (optionId: string) => {
-      if (!question) return;
+      if (!question || saving) return;
 
       if (multi) {
         const max = question.maxChoices ?? 2;
@@ -86,7 +112,7 @@ export default function InterviewPage() {
       // conversation, not a form. Back is always one tap away.
       window.setTimeout(() => goNext(next), 220);
     },
-    [answers, commit, goNext, multi, question, selected],
+    [answers, commit, goNext, multi, question, selected, saving],
   );
 
   const goBack = useCallback(() => {
@@ -100,7 +126,7 @@ export default function InterviewPage() {
   // Number keys select, Enter continues.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!question) return;
+      if (!question || saving) return;
       if (event.key === 'Enter' && canContinue) {
         event.preventDefault();
         goNext(answers);
@@ -115,8 +141,9 @@ export default function InterviewPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [answers, canContinue, choose, goNext, question]);
+  }, [answers, canContinue, choose, goNext, question, saving]);
 
+  if (failed) return <p className="p-6" role="alert">We couldn’t save your interview. <a className="underline" href="/interview">Try again</a></p>;
   if (!restored) {
     return (
       <div className="min-h-screen bg-pave-paper flex items-center justify-center">
@@ -134,7 +161,7 @@ export default function InterviewPage() {
             href="/interview/results"
             className="mt-4 inline-flex items-center px-5 py-3 bg-pave-ink text-white rounded-full hover:bg-pave-clay transition-colors"
           >
-            See your path
+            See your paths
           </Link>
         </div>
       </div>
@@ -209,11 +236,11 @@ export default function InterviewPage() {
           })}
         </div>
 
-        {/* Navigation */}
+        {error && <p className="mt-5 text-pave-clay" role="alert">{error}</p>}
         <div className="mt-8 flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={goBack}
+            onClick={goBack} disabled={saving}
             className="inline-flex items-center gap-2 px-3 py-2 -ml-3 text-pave-soft hover:text-pave-ink transition-colors pave-focus rounded-md"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -223,23 +250,13 @@ export default function InterviewPage() {
           <button
             type="button"
             onClick={() => goNext(answers)}
-            disabled={!canContinue}
+            disabled={!canContinue || saving}
             className="inline-flex items-center gap-2 px-6 py-3 min-h-[48px] bg-pave-ink text-white rounded-full transition-colors hover:bg-pave-clay disabled:opacity-30 disabled:hover:bg-pave-ink pave-focus"
           >
-            {index === total - 1 ? 'See my path' : 'Continue'}
+            {index === total - 1 ? 'See my paths' : 'Continue'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-
-        <SignedOut>
-          <p className="mt-10 text-sm text-pave-soft border-t border-pave-line pt-6">
-            Your answers are saved on this device.{' '}
-            <Link href="/sign-up" className="underline decoration-pave-line hover:text-pave-ink">
-              Make an account
-            </Link>{' '}
-            so your path is still here on another one.
-          </p>
-        </SignedOut>
       </div>
     </div>
   );

@@ -1,50 +1,46 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ExternalLink, RotateCcw } from 'lucide-react';
-import { SignedOut } from '@clerk/nextjs';
-import { isComplete } from '@/lib/pave/interview';
+import { ArrowRight, ChevronDown, ExternalLink, RotateCcw } from 'lucide-react';
+import { useInterviewProfile } from '@/lib/hooks/useInterviewProfile';
+import { useRouter } from 'next/navigation';
+import { checkedDate } from '@/lib/pave/opportunities';
+import { isComplete, labelFor } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
-import { clearAnswers, loadAnswers } from '@/lib/pave/storage';
+import { OpportunityList } from '@/components/pave/opportunity-list';
 import { SiteFooter } from '@/components/pave/site-footer';
-import type { Answers, InterviewResult, Opportunity, PathMatch, Programme } from '@/lib/pave/types';
-
-const FIT_LABEL: Record<PathMatch['fit'], string> = {
-  strong: 'Strong fit',
-  good: 'Good fit',
-  'worth-a-look': 'Worth a look',
-};
+import type { InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
 
 function money(amount: number): string {
   return amount.toLocaleString('en-US');
 }
 
-function payLine(match: PathMatch): string {
-  if (!match.path.entryPay) return 'You set the price — it depends entirely on what you build.';
-  return `${money(match.path.entryPay.min)} – ${money(match.path.entryPay.max)} RWF a month to start`;
-}
-
 function tuitionLine(programme: Programme): string {
-  if (programme.tuitionPerYear === null) return 'Fees vary — ask the institution';
+  if (programme.tuitionPerYear === null) return 'Ask about fees';
   if (programme.tuitionPerYear === 0) return 'Free';
   return `about ${money(programme.tuitionPerYear)} RWF a year`;
 }
 
 export default function ResultsPage() {
-  const [answers, setAnswers] = useState<Answers | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const router = useRouter();
+  const { path, local, userId, answers, failed } = useInterviewProfile();
 
   useEffect(() => {
-    setAnswers(loadAnswers());
-  }, []);
+    if (path?.resultId) router.replace(`/assessment/results?id=${path.resultId}`);
+  }, [path, router]);
 
   const result: InterviewResult | null = useMemo(() => {
-    if (!answers || !isComplete(answers) || Object.keys(answers).length === 0) return null;
-    return scoreInterview(answers);
+    if (!answers || !isComplete(answers)) return null;
+    try {
+      return scoreInterview(answers);
+    } catch {
+      return null;
+    }
   }, [answers]);
 
-  if (answers === null) {
+  if (failed) return <p className="p-6" role="alert">We couldn’t save your interview. <a className="underline" href="/interview/results">Try again</a></p>;
+  if (answers === null || path?.resultId) {
     return (
       <div className="min-h-screen bg-pave-paper flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-pave-line border-t-pave-clay rounded-full animate-spin" />
@@ -56,11 +52,8 @@ export default function ResultsPage() {
     return (
       <div className="min-h-screen bg-pave-paper">
         <div className="container mx-auto max-w-2xl px-4 py-24">
-          <h1 className="font-display text-3xl text-pave-ink">Nothing here yet</h1>
-          <p className="mt-4 text-pave-soft leading-relaxed">
-            Your path appears once you have finished the interview. It takes about six minutes, and you
-            can stop and come back.
-          </p>
+          <h1 className="font-display text-3xl text-pave-ink">Finish the assessment first</h1>
+          {isComplete(answers) && <p role="alert">We couldn’t score your answers. Please try again.</p>}
           <Link
             href="/interview"
             className="mt-8 inline-flex items-center gap-2 px-6 py-3 min-h-[48px] bg-pave-ink text-white rounded-full hover:bg-pave-clay transition-colors"
@@ -74,171 +67,38 @@ export default function ResultsPage() {
     );
   }
 
-  const active = result.matches[Math.min(activeIndex, result.matches.length - 1)];
-  const others = result.matches.filter((match) => match !== active);
-
-  const schoolsBlock = active.programmes.length > 0 ? <SchoolsSection match={active} /> : null;
-  const opportunitiesBlock = <OpportunitiesSection match={active} />;
+  const strengths = answers['asked-for'].map(id => labelFor('asked-for', id)).filter(Boolean);
 
   return (
     <div className="min-h-screen bg-pave-paper text-pave-ink">
-      <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-16">
-        {/* Summary */}
+      <div className="container mx-auto max-w-3xl px-4 py-6 sm:py-12">
         <header>
-          <p className="text-xs uppercase tracking-[0.2em] text-pave-soft">Your path</p>
-          <h1 className="mt-5 font-display text-3xl sm:text-4xl leading-tight text-balance">
-            {active.path.title}
-          </h1>
-          <p className="mt-4 text-lg text-pave-soft leading-relaxed text-pretty">{result.summary}</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-pave-clay">Your strengths</p>
+          <p className="mt-2 text-lg text-pave-forest">{strengths.join(' · ')}</p>
+          <h1 className="mt-6 font-display text-3xl sm:text-4xl">Paths to explore</h1>
         </header>
+        <div className="mt-4 mb-8 space-y-3">
+          {result.matches.map(match => <PathDetails key={match.path.id} active={match} />)}
+        </div>
+        <OpportunityList guestAnswers={local ? answers : undefined} userId={userId} />
+        {!userId && <Link href="/sign-up" className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-pave-clay pave-focus">
+          Create an account to keep my paths <ArrowRight className="w-4 h-4" />
+        </Link>}
 
-        {/* The path itself */}
-        <section className="mt-10 rounded-2xl border border-pave-line bg-white p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-pave-clay-soft text-pave-clay text-sm">
-              {FIT_LABEL[active.fit]}
-            </span>
-            <span className="text-sm text-pave-soft">{payLine(active)}</span>
+        <section className="mt-8 border-t border-pave-line pt-6">
+          <h2 className="font-display text-2xl">Funding</h2>
+          <div className="mt-2 text-pave-clay">
+            <a className="block py-3 underline underline-offset-4 pave-focus" href="https://minuza.brd.rw/">BRD student loans and bursaries</a>
+            <a className="block py-3 underline underline-offset-4 pave-focus" href="https://mastercardfdn.org/en/what-we-do/our-programs/mastercard-foundation-scholars-program/where-to-apply/university-of-rwanda/">Mastercard Foundation at the University of Rwanda · Admissions closed</a>
           </div>
-
-          <p className="mt-5 text-lg leading-relaxed">{active.path.tagline}</p>
-          <p className="mt-3 text-pave-soft leading-relaxed">{active.path.dayToDay}</p>
-
-          {active.reasons.length > 0 ? (
-            <div className="mt-7">
-              <h2 className="text-sm uppercase tracking-wider text-pave-soft">Why this fits you</h2>
-              <ul className="mt-3 space-y-2.5">
-                {active.reasons.map((reason) => (
-                  <li key={reason} className="flex gap-3 leading-relaxed">
-                    <span
-                      aria-hidden="true"
-                      className="mt-2.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-pave-clay"
-                    />
-                    <span>{reason}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {active.tensions.length > 0 ? (
-            <div className="mt-7 rounded-xl bg-pave-paper border border-pave-line p-5">
-              <h2 className="text-sm uppercase tracking-wider text-pave-soft">Worth knowing</h2>
-              <ul className="mt-3 space-y-2.5">
-                {active.tensions.map((tension) => (
-                  <li key={tension} className="text-pave-soft leading-relaxed">
-                    {tension}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {active.route ? (
-            <div className="mt-7 border-t border-pave-line pt-6">
-              <h2 className="text-sm uppercase tracking-wider text-pave-soft">How you get on it</h2>
-              <p className="mt-3 text-lg">{active.route.label}</p>
-              <p className="text-sm text-pave-soft">{active.route.duration}</p>
-              <p className="mt-2 text-pave-soft leading-relaxed">{active.route.reality}</p>
-            </div>
-          ) : null}
+          <p className="mt-1 text-sm text-pave-soft">Checked 23 Dec 2026</p>
         </section>
-
-        {/* Schools first for anyone not yet in tertiary; otherwise jobs first. */}
-        {result.schoolsFirst ? (
-          <>
-            {schoolsBlock}
-            {opportunitiesBlock}
-          </>
-        ) : (
-          <>
-            {opportunitiesBlock}
-            {schoolsBlock}
-          </>
-        )}
-
-        {result.funding.length > 0 ? (
-          <section className="mt-12">
-            <h2 className="font-display text-2xl">Paying for it</h2>
-            <p className="mt-2 text-pave-soft">
-              You said the money is not already covered. Start with these two.
-            </p>
-            <div className="mt-5 space-y-3">
-              {result.funding.map((item) => (
-                <OpportunityRow key={item.id} opportunity={item} />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Next steps */}
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Do this week</h2>
-          <ol className="mt-5 space-y-4">
-            {active.nextSteps.map((step, position) => (
-              <li key={step} className="flex gap-4">
-                <span className="font-display text-pave-clay text-lg leading-7 tabular-nums">
-                  {String(position + 1).padStart(2, '0')}
-                </span>
-                <span className="leading-relaxed">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* Other paths */}
-        {others.length > 0 ? (
-          <section className="mt-14">
-            <h2 className="font-display text-2xl">Also worth a look</h2>
-            <p className="mt-2 text-pave-soft">
-              Your answers fit these too. Open one to see its route, schools and next steps instead.
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {others.map((match) => (
-                <button
-                  key={match.path.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveIndex(result.matches.indexOf(match));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="text-left rounded-xl border border-pave-line bg-white p-5 hover:border-pave-soft/50 transition-colors pave-focus"
-                >
-                  <span className="block text-sm text-pave-soft">{FIT_LABEL[match.fit]}</span>
-                  <span className="mt-1 block text-lg">{match.path.title}</span>
-                  <span className="mt-2 block text-pave-soft leading-relaxed">{match.path.tagline}</span>
-                  <span className="mt-3 inline-flex items-center gap-1 text-sm text-pave-clay">
-                    Open this path
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
         {/* Housekeeping */}
-        <section className="mt-14 border-t border-pave-line pt-8 space-y-4 text-sm text-pave-soft">
-          <SignedOut>
-            <p>
-              Your answers live in this browser only.{' '}
-              <Link href="/sign-up" className="underline decoration-pave-line hover:text-pave-ink">
-                Make an account
-              </Link>{' '}
-              to keep this path.
-            </p>
-          </SignedOut>
-          <p>
-            Fees, intakes and openings change. Confirm anything here with the institution or employer
-            before you act on it — the links go to their own pages.
-          </p>
+        <section className="mt-8 border-t border-pave-line pt-8 space-y-4 text-sm text-pave-soft">
           <div className="flex flex-wrap gap-4 pt-2">
             <button
               type="button"
-              onClick={() => {
-                clearAnswers();
-                window.location.href = '/interview';
-              }}
+              onClick={() => router.push('/interview?retake=1')}
               className="inline-flex items-center gap-2 text-pave-soft hover:text-pave-ink transition-colors pave-focus rounded-md"
             >
               <RotateCcw className="w-4 h-4" />
@@ -256,12 +116,91 @@ export default function ResultsPage() {
   );
 }
 
+function PathDetails({ active }: { active: PathMatch }) {
+  const { path } = active;
+  return (
+    <details name="path" className="group rounded-2xl border border-pave-line bg-white">
+      <summary className="cursor-pointer list-none p-5 pave-focus [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center justify-between gap-2 font-display text-xl leading-tight">
+          {path.title}
+          <ChevronDown className="w-5 h-5 shrink-0 text-pave-clay transition-transform group-open:rotate-180" />
+        </span>
+        <span className="mt-2 block leading-relaxed"><span className="text-pave-clay">Today · </span>{path.today}</span>
+      </summary>
+      <div className="px-5 pb-5">
+        <h3 className="border-t border-pave-line pt-4 font-display text-xl">This week</h3>
+        <ol className="mt-2 list-decimal space-y-2 pl-5 marker:text-pave-clay">
+          {active.nextSteps.map(step => <li key={step}>{step}</li>)}
+        </ol>
+        <Link href="/mentors" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-pave-clay pave-focus">
+          Talk to a mentor <ArrowRight className="w-4 h-4" />
+        </Link>
+        {path.resources.map(item => (
+          <a key={item.source} href={item.source} className="block py-2 text-pave-clay pave-focus">
+            <span className="underline underline-offset-4">{item.label}</span>
+            <span className="block text-sm text-pave-soft">Checked {checkedDate(item.checked)}</span>
+          </a>
+        ))}
+        {path.entryPay && <div className="mt-5">
+          <h3 className="font-display text-xl">Starting pay</h3>
+          <p className="mt-2">{path.entryPay.description}</p>
+          <a href={path.entryPay.source} className="inline-flex items-center min-h-[44px] text-sm underline text-pave-clay pave-focus">
+            Source · Checked {checkedDate(path.entryPay.checked)}
+          </a>
+        </div>}
+        <p className="mt-3 text-lg leading-relaxed">{active.path.tagline}</p>
+        <p className="mt-3 text-pave-soft leading-relaxed">{active.path.dayToDay}</p>
+
+        {active.reasons.length > 0 ? (
+          <div className="mt-7">
+            <h2 className="text-sm uppercase tracking-wider text-pave-soft">What drew you here</h2>
+            <ul className="mt-3 space-y-2.5">
+              {active.reasons.map((reason) => (
+                <li key={reason} className="flex gap-3 leading-relaxed">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-pave-clay"
+                  />
+                  <span>{reason}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {active.tensions.length > 0 ? (
+          <div className="mt-7 rounded-xl bg-pave-paper border border-pave-line p-5">
+            <h2 className="text-sm uppercase tracking-wider text-pave-soft">Worth knowing</h2>
+            <ul className="mt-3 space-y-2.5">
+              {active.tensions.map((tension) => (
+                <li key={tension} className="text-pave-soft leading-relaxed">
+                  {tension}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {active.route ? (
+          <div className="mt-7 border-t border-pave-line pt-6">
+            <h2 className="text-sm uppercase tracking-wider text-pave-soft">How you get on it</h2>
+            <p className="mt-3 text-lg">{active.route.label}</p>
+            <p className="text-sm text-pave-soft">{active.route.duration}</p>
+            <p className="mt-2 text-pave-soft leading-relaxed">{active.route.reality}</p>
+          </div>
+        ) : null}
+        {active.programmes.length > 0 && <SchoolsSection match={active} />}
+      </div>
+    </details>
+  );
+}
+
 function SchoolsSection({ match }: { match: PathMatch }) {
   return (
     <section className="mt-12">
       <h2 className="font-display text-2xl">Where you would study</h2>
       <p className="mt-2 text-pave-soft">
-        Programmes that lead to this work, closest to what you said you can commit to.
+        Confirm fees and intake dates with the school.
       </p>
 
       <div className="mt-5 space-y-3">
@@ -290,65 +229,5 @@ function SchoolsSection({ match }: { match: PathMatch }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function OpportunitiesSection({ match }: { match: PathMatch }) {
-  if (match.opportunities.length === 0) {
-    return (
-      <section className="mt-12">
-        <h2 className="font-display text-2xl">Where to apply</h2>
-        <p className="mt-2 text-pave-soft">
-          We do not have verified openings on this path yet. Start with the route above.
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="mt-12">
-      <h2 className="font-display text-2xl">Where to apply</h2>
-      <p className="mt-2 text-pave-soft">
-        Employers, programmes and the boards where these posts appear. What is open changes weekly —
-        check the source.
-      </p>
-      <div className="mt-5 space-y-3">
-        {match.opportunities.map((opportunity) => (
-          <OpportunityRow key={opportunity.id} opportunity={opportunity} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-const KIND_LABEL: Record<Opportunity['kind'], string> = {
-  employer: 'Employer',
-  internship: 'Placement',
-  programme: 'Programme',
-  board: 'Where posts appear',
-  funding: 'Money',
-};
-
-function OpportunityRow({ opportunity }: { opportunity: Opportunity }) {
-  return (
-    <a
-      href={opportunity.website}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="block rounded-xl border border-pave-line bg-white p-5 hover:border-pave-soft/50 transition-colors pave-focus"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider text-pave-soft">
-            {KIND_LABEL[opportunity.kind]}
-          </p>
-          <p className="mt-1.5 text-lg leading-snug">{opportunity.org}</p>
-          <p className="text-pave-soft">{opportunity.title}</p>
-        </div>
-        <ExternalLink className="w-4 h-4 mt-1 flex-shrink-0 text-pave-soft" />
-      </div>
-      <p className="mt-3 text-pave-soft leading-relaxed">{opportunity.blurb}</p>
-      <p className="mt-2 text-sm text-pave-soft">{opportunity.location}</p>
-    </a>
   );
 }

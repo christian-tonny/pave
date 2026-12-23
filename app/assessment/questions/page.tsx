@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { canScoreAssessment, calculateProfileFromAnswers, getTop3RIASEC, matchStudentToCareers } from '@/lib/assessment-algorithm';
 import { Spinner } from '@/components/loading-skeleton';
 
 export default function AssessmentQuestionsPage() {
@@ -14,27 +15,19 @@ export default function AssessmentQuestionsPage() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Fetch assessments and careers from Convex
+  const account = useQuery(api.users.current);
+  const legacyCareers = useQuery(api.careers.list, account && !account.hasPaths ? {} : "skip");
   const assessments = useQuery(api.assessments.list);
-  const allCareers = useQuery(api.careers.list);
+  const [error, setError] = useState("");
   const saveResult = useMutation(api.assessments.saveResult);
   const trackEvent = useMutation(api.analytics.trackEvent);
 
-  const assessment =
-    assessments && assessments.length > 0
-      ? assessments.reduce((latest, current) =>
-          current.questionCount > latest.questionCount ? current : latest
-        )
-      : null;
+  const assessment = assessments?.find(canScoreAssessment);
   const questions = assessment?.questions ?? [];
   const assessmentId = assessment?._id;
   const assessmentQuestionCount = assessment?.questionCount ?? 0;
-  const isAssessmentMalformed = assessment
-    ? assessment.questionCount !== 25 || !Array.isArray(questions) || questions.length < 25
-    : false;
-
   useEffect(() => {
-    if (!assessmentId || isAssessmentMalformed) {
+    if (!assessmentId) {
       return;
     }
 
@@ -45,9 +38,9 @@ export default function AssessmentQuestionsPage() {
         questionCount: assessmentQuestionCount,
       },
     });
-  }, [assessmentId, assessmentQuestionCount, isAssessmentMalformed, trackEvent]);
+  }, [assessmentId, assessmentQuestionCount, trackEvent]);
 
-  if (assessments === undefined || allCareers === undefined) {
+  if (assessments === undefined) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -58,49 +51,19 @@ export default function AssessmentQuestionsPage() {
     );
   }
 
-  if (!assessments || assessments.length === 0) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-xl font-bold text-gray-700">No assessments available</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!allCareers || allCareers.length === 0) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-xl font-bold text-gray-700">No careers available</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!assessment) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-xl font-bold text-gray-700">No assessment available</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isAssessmentMalformed) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-xl">
           <h2 className="text-2xl font-black mb-4">Assessment Unavailable</h2>
           <p className="text-gray-700 font-bold mb-6">
-            The assessment definition is out of sync. Please refresh your data setup and try again.
+            These questions are unavailable. Please try again later.
           </p>
           <button
-            onClick={() => router.push('/assessments')}
+            onClick={() => router.push('/interview')}
             className="px-6 py-3 bg-primary text-white font-bold uppercase border-3 border-black shadow-brutal"
           >
-            Back to Assessments
+            Take the interview
           </button>
         </div>
       </div>
@@ -131,51 +94,23 @@ export default function AssessmentQuestionsPage() {
         // Assessment complete - save to Convex and redirect
         setIsSaving(true);
 
+        setError("");
         try {
-          // Calculate student profile from answers using RIASEC algorithm
-          const {
-            calculateProfileFromAnswers,
-            matchStudentToCareers,
-            getTop3RIASEC,
-          } = await import('@/lib/assessment-algorithm');
-
-          const studentProfile = calculateProfileFromAnswers(updatedAnswers);
-
-          // Match student to all careers (get top 25 instead of 10)
-          const matches = matchStudentToCareers(studentProfile, allCareers, 25);
-
-          // Format matches for Convex
-          const careerMatches = matches.map(match => ({
-            careerId: match.careerId,
-            matchPercentage: match.matchPercentage,
-            matchReasons: match.matchReasons,
-            interestScore: match.interestScore,
-            valueScore: match.valueScore,
-            personalityScore: match.personalityScore, // NEW
-            environmentScore: match.environmentScore,
-          }));
-
-          // Format scores for storage and display
-          const scores = {
-            riasec: studentProfile.riasec,
-            values: studentProfile.values,
-            bigFive: studentProfile.bigFive,
-            workStyle: studentProfile.workStyle,
-            environment: studentProfile.environment,
-            topRIASEC: getTop3RIASEC(studentProfile.riasec),
-          };
-
-          const result = await saveResult({
-            assessmentId: assessment._id,
-            answers: updatedAnswers,
-            careerMatches,
-            scores, // NEW: Pass scores for display
-          });
-
-          // Redirect to results page with the result ID
+          const payload = { assessmentId: assessment._id, answers: updatedAnswers };
+          let legacy;
+          if (!account?.hasPaths) {
+            const profile = calculateProfileFromAnswers(updatedAnswers);
+            const matches = matchStudentToCareers(profile, legacyCareers ?? [], 25);
+            if (!matches.length) throw new Error("Could not score these answers.");
+            legacy = {
+              scores: { ...profile, topRIASEC: getTop3RIASEC(profile.riasec) },
+              careerMatches: matches.map(({topRIASEC, ...match}) => match),
+            };
+          }
+          const result = await saveResult({ ...payload, ...legacy });
           router.push(`/assessment/results?id=${result.resultId}`);
-        } catch (error) {
-          console.error('Failed to save assessment result:', error);
+        } catch {
+          setError("We couldn’t save or score your answers. Please try again.");
           setIsSaving(false);
         }
       }
@@ -275,7 +210,7 @@ export default function AssessmentQuestionsPage() {
           )}
         </div>
 
-        {/* Navigation Buttons */}
+        {error && <p role="alert" className="mb-4 font-bold text-red-700">{error}</p>}
         <div className="flex gap-4">
           <button
             onClick={handleBack}
@@ -287,7 +222,7 @@ export default function AssessmentQuestionsPage() {
 
           <button
             onClick={handleNext}
-            disabled={selectedOption === null}
+            disabled={isSaving || selectedOption === null}
             className="flex-1 px-6 py-4 bg-primary text-white font-bold uppercase border-3 border-black shadow-brutal hover:shadow-brutal-lg hover:translate-x-[-2px] hover:translate-y-[-2px] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-brutal disabled:hover:translate-x-0 disabled:hover:translate-y-0 flex items-center justify-center gap-2"
           >
             {currentQuestion < totalQuestions - 1 ? 'Next Question' : 'See Results'}
@@ -311,7 +246,7 @@ export default function AssessmentQuestionsPage() {
           <div className="bg-white border-3 border-black shadow-brutal-lg p-8 text-center">
             <Spinner size="lg" />
             <p className="mt-4 text-xl font-bold">Analyzing your responses...</p>
-            <p className="text-gray-600 font-medium">Finding your perfect career matches</p>
+            <p className="text-gray-600 font-medium">Finding paths to explore</p>
           </div>
         </div>
       )}

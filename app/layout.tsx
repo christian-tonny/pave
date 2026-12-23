@@ -45,13 +45,11 @@ export default function RootLayout({
     <html lang="en" className="smooth-scroll">
       <body className={`${inter.className} ${display.variable}`}>
         <ConvexClientProvider>
-          <UserSyncProvider>
-            <NotificationProvider>
-              <Navigation />
-              {children}
-              <Toaster />
-            </NotificationProvider>
-          </UserSyncProvider>
+          <NotificationProvider>
+            <Navigation />
+            <UserSyncProvider>{children}</UserSyncProvider>
+            <Toaster />
+          </NotificationProvider>
         </ConvexClientProvider>
       </body>
     </html>

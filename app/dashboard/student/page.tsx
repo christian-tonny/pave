@@ -33,6 +33,8 @@ export default function StudentDashboard() {
   const savedCareers = useQuery(api.savedCareers.list, user ? {} : "skip");
   const assessmentResults = useQuery(api.assessments.getResults, user ? {} : "skip");
   const quizResults = useQuery(api.quizResults.getUserResults, user ? {} : "skip");
+  const currentPath = useQuery(api.studentProfiles.myPath, user?.hasPaths ? {} : "skip");
+  const path = user?.hasPaths ? currentPath : null;
   const studentProfile = useQuery(api.studentProfiles.getCurrent, user ? {} : "skip");
   const confirmedBookings = useQuery(api.careerChats.getStudentBookings, user ? { status: "confirmed" } : "skip");
   const deleteResult = useMutation(api.assessments.deleteResult);
@@ -129,18 +131,17 @@ export default function StudentDashboard() {
             <p className="font-bold text-gray-700 text-sm sm:text-base">Career discovery tests taken</p>
           </div>
 
-          <div className="bg-brutal-green border-3 border-black shadow-brutal p-4 sm:p-6">
+          <Link href={path?.resultId ? `/assessment/results?id=${path.resultId}` : path ? "/interview/results" : "/interview"}
+            className="bg-brutal-green border-3 border-black shadow-brutal p-4 sm:p-6">
             <div className="flex items-center justify-between mb-2">
               <TrendingUp className="w-6 h-6 sm:w-8 sm:h-8" />
-              <span className="text-3xl sm:text-4xl font-black">
-                {assessmentResults && assessmentResults.length > 0
-                  ? Math.round(assessmentResults[0].careerMatches[0]?.matchPercentage || 0)
-                  : 0}%
-              </span>
+              <ArrowRight />
             </div>
-            <h3 className="text-lg sm:text-xl font-black uppercase">Top Match</h3>
-            <p className="font-bold text-gray-700 text-sm sm:text-base">Your best career match score</p>
-          </div>
+            <h3 className="text-lg sm:text-xl font-black uppercase">Paths to explore</h3>
+            <p className="font-bold text-gray-700">{user?.hasPaths && path === undefined ? "…" : path
+              ? path.suggestions.map(item => item.title).join(" · ") || "View results"
+              : "Start the interview"}</p>
+          </Link>
         </div>
 
         {/* Pending Ratings Section */}
@@ -193,9 +194,6 @@ export default function StudentDashboard() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="px-2 py-1 bg-brutal-yellow text-xs font-bold uppercase border-2 border-black">
                                   {career.category}
-                                </span>
-                                <span className="text-xs sm:text-sm font-bold text-gray-600">
-                                  {(career.salaryMin / 1000000).toFixed(1)}M - {(career.salaryMax / 1000000).toFixed(1)}M RWF
                                 </span>
                               </div>
                             </div>
@@ -256,12 +254,9 @@ export default function StudentDashboard() {
                                 <span className="text-xs sm:text-sm font-bold text-gray-600">
                                   {formatAssessmentDate(result.completedAt)}
                                 </span>
-                                <span className="px-2 py-1 bg-brutal-green text-black text-xs font-bold border-2 border-black">
-                                  {Math.round(topMatch?.matchPercentage || 0)}% Match
-                                </span>
                               </div>
                               <h4 className="text-base sm:text-lg font-black mb-1">
-                                Top Match: {topCareer?.title || "Unknown Career"}
+                                {topCareer?.title || "Result unavailable"}
                               </h4>
                               <p className="text-xs sm:text-sm font-bold text-gray-700">
                                 {topCareer?.category || ""}
@@ -293,7 +288,7 @@ export default function StudentDashboard() {
                     <Sparkles className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4 text-gray-400" />
                     <h3 className="text-lg sm:text-xl font-black mb-2">No Assessments Yet</h3>
                     <p className="text-sm sm:text-base text-gray-600 font-bold mb-4 px-4">
-                      Take a career assessment to discover your perfect match!
+                      Explore your interests.
                     </p>
                     <Link href="/assessments">
                       <button className="px-6 py-3 min-h-[44px] bg-primary text-white font-bold uppercase border-3 border-black shadow-brutal hover:shadow-brutal-lg transition-all text-sm sm:text-base">
@@ -448,9 +443,6 @@ export default function StudentDashboard() {
                         const career = match.career;
                         if (!career) return null;
 
-                        const matchScore = Math.round(match.matchPercentage);
-                        const matchColor = matchScore >= 70 ? 'bg-brutal-green' : 'bg-brutal-yellow';
-
                         return (
                           <Link
                             key={career._id}
@@ -465,9 +457,6 @@ export default function StudentDashboard() {
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-start justify-between gap-2 mb-1">
                                     <h3 className="text-lg font-black leading-tight">{career.title}</h3>
-                                    <span className={`px-2 py-1 ${matchColor} text-xs font-black border-2 border-black whitespace-nowrap`}>
-                                      {matchScore}%
-                                    </span>
                                   </div>
                                   <p className="text-xs font-bold text-gray-600 mb-2 line-clamp-2">
                                     {career.shortDescription}
@@ -475,9 +464,6 @@ export default function StudentDashboard() {
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="px-2 py-0.5 bg-background text-xs font-bold border border-black">
                                       {career.category}
-                                    </span>
-                                    <span className="text-xs font-bold text-gray-600">
-                                      {(career.salaryMin / 1000000).toFixed(1)}M - {(career.salaryMax / 1000000).toFixed(1)}M RWF
                                     </span>
                                   </div>
                                 </div>

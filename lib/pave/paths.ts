@@ -6,9 +6,6 @@ import type { CareerPath } from './types';
  * Twelve paths that exist in Rwanda today, each with more than one way in — a
  * degree, a polytechnic diploma, a short certified course, or learning on the job.
  * A path only belongs here if someone can start it this year and be paid for it.
- *
- * Pay figures are indicative monthly entry ranges in RWF, curated from public
- * information. They are a starting point for a conversation, not a quote.
  */
 export const PATHS: CareerPath[] = [
   {
@@ -24,7 +21,11 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'remote-abroad', 'anywhere-rwanda'],
     motives: ['keep-learning', 'steady-income', 'respected-skill', 'build-my-own'],
     risk: ['salaried', 'job-plus-side', 'own-thing'],
-    entryPay: { min: 300000, max: 900000 },
+    today: 'Sketch one screen that would make a school task easier.',
+    resources: [
+      { label: 'kLab workshops', source: 'https://klab.rw/', checked: '2026-12-23' },
+      { label: 'Irembo careers', source: 'https://irembo.com/careers/', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -59,19 +60,14 @@ export const PATHS: CareerPath[] = [
           'Free, and the hardest route to finish alone. Only viable if you show up somewhere like kLab weekly and build things people can see.',
       },
     ],
-    opportunities: ['irembo', 'bk-techouse', 'awesomity', 'klab-community', 'job-in-rwanda', 'upwork', 'andela'],
     nextSteps: {
       studying: [
-        'Confirm which combination and marks the programme needs, then work backwards to what you must pass.',
-        'Start one small project now — a website for a family business, an app for your class — and finish it.',
-        'Check the BRD student loan and Mastercard Foundation deadlines before you choose between a public and private place.',
-        'Visit kLab on a weekday. Ask what juniors are getting hired to do this year.',
+        'Show your sketch to a classmate and see where they get stuck.',
+        'Ask the school how often you can use its computer lab.',
       ],
       working: [
-        'Pick one language and stay with it for six months. Switching is what stalls people.',
-        'Put three finished projects online where a hiring manager can click them.',
-        'Apply to two internships or junior roles a week, and keep a record of what each advert asked for.',
-        'Find one person already doing the job and ask them to review your code once a month.',
+        'Build one part of the sketch and test it with a friend.',
+        'Ask a developer to review one change.',
       ],
     },
   },
@@ -88,7 +84,11 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'remote-abroad'],
     motives: ['keep-learning', 'steady-income', 'respected-skill'],
     risk: ['salaried', 'job-plus-side'],
-    entryPay: { min: 300000, max: 750000 },
+    today: 'Write down five recent expenses and find the largest one.',
+    resources: [
+      { label: 'Rwanda data archive', source: 'https://microdatabk.statistics.gov.rw/home', checked: '2026-12-23' },
+      { label: 'RSSB careers', source: 'https://www.rssb.rw/career', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -115,19 +115,14 @@ export const PATHS: CareerPath[] = [
           'If you already handle records, sales or M&E data, ask for the reporting work. That is the analyst job, before the title.',
       },
     ],
-    opportunities: ['nisr', 'bank-of-kigali', 'rssb', 'risa', 'job-in-rwanda', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
-        'Take maths seriously this term — it is the actual entry requirement, whatever the brochure says.',
-        'Download one dataset from statistics.gov.rw and write a one-page finding from it.',
-        'Ask two people working as analysts what tools they use daily, then learn only those.',
-        'Check whether your target programme is at Huye or Gikondo before you plan where to live.',
+        'Make a chart of your spending.',
+        'Ask a teacher which maths topics the course uses.',
       ],
       working: [
-        'Learn spreadsheets to a professional level first. Most Rwandan analyst work still runs on them.',
-        'Add SQL next, then one of Python or R — in that order, not all at once.',
-        'Publish two short analyses of public Rwandan data with a chart and a recommendation.',
-        'Apply for M&E and reporting roles as well as analyst roles — same skills, less competition.',
+        'Chart one public dataset and write a sentence about what you found.',
+        'Ask an analyst which tool they use most.',
       ],
     },
   },
@@ -144,7 +139,11 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['serve-community', 'steady-income', 'respected-skill'],
     risk: ['salaried'],
-    entryPay: { min: 180000, max: 450000 },
+    today: 'Write down two questions you’d ask a nurse about a night shift.',
+    resources: [
+      { label: 'King Faisal Hospital placements', source: 'https://kfh.rw/educationtrainingdirectorate/', checked: '2026-12-23' },
+      { label: 'CHUK clinical rotations', source: 'https://www.chuk.rw/internship/', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -171,19 +170,14 @@ export const PATHS: CareerPath[] = [
           'The fastest legitimate entry into paid care work, and a way to test whether the work suits you before committing years to it.',
       },
     ],
-    opportunities: ['rbc', 'chuk', 'king-faisal', 'partners-in-health', 'health-centre-community', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
-        'Keep biology and chemistry strong — they are the gate, not a preference.',
-        'Volunteer at your health centre for one month. It will tell you honestly whether this is your work.',
-        'Ask a nurse you know what the night shift is actually like before you decide.',
-        'Confirm the sponsorship and bursary route for health programmes early — deadlines are strict.',
+        'Ask a nurse those questions.',
+        'Check the science requirements at one nursing school.',
       ],
       working: [
-        'Confirm your registration status with the professional council before applying anywhere.',
-        'Apply to district hospitals and health centres, not only to Kigali referral hospitals.',
-        'Take one certified specialisation — theatre, neonatal, mental health — within two years.',
-        'Watch the MIFOTRA portal weekly. Public health posts open in batches and close fast.',
+        'Ask a teaching hospital about supervised placements.',
+        'Check the licence requirements for a role you like.',
       ],
     },
   },
@@ -200,7 +194,15 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['serve-community', 'steady-income', 'respected-skill'],
     risk: ['salaried', 'job-plus-side'],
-    entryPay: { min: 120000, max: 350000 },
+    entryPay: {
+      description: 'Secondary teachers with a bachelor’s degree · RWF 246,384 a month (2026 country study)',
+      source: 'https://cdn.buttercms.com/content%3Dt%3Aattachment/V96XjLzGSmYtc3PYBR3A#page=15',
+      checked: '2026-12-23',
+    },
+    today: 'Explain one tricky idea to a friend in two minutes.',
+    resources: [
+      { label: 'Green Hills Academy careers', source: 'https://greenhillsacademy.rw/careers/', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -227,19 +229,14 @@ export const PATHS: CareerPath[] = [
           'Private schools hire assistants and contract teachers without a full degree. Weekend programmes let you qualify while earning.',
       },
     ],
-    opportunities: ['reb-teaching', 'private-schools', 'tutoring-start', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
-        'Choose the subject you would still want to explain on a bad day.',
-        'Start tutoring two students now, for money. It is the same skill, tested early.',
-        'Ask about government sponsorship for education programmes — it is more available than most people assume.',
-        'Find out which TTC or campus serves your district, and visit it.',
+        'Ask your friend to explain it back. Try another example if they get stuck.',
+        'Ask a teacher which training route they took.',
       ],
       working: [
-        'Register with your district education office and ask to be considered for contract cover.',
-        'Apply to private schools directly and mid-year — they hire off-cycle when public schools do not.',
-        'Build one folder of lesson plans and student results you can show in an interview.',
-        'Add a second teachable subject. It roughly doubles the posts you qualify for.',
+        'Turn that explanation into a short lesson plan.',
+        'Ask a teacher to try your example and give you feedback.',
       ],
     },
   },
@@ -256,7 +253,10 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['respected-skill', 'steady-income', 'build-my-own'],
     risk: ['salaried', 'job-plus-side', 'own-thing'],
-    entryPay: { min: 200000, max: 550000 },
+    today: 'Sketch your room and mark the length of one wall.',
+    resources: [
+      { label: 'RTB measuring and welding module', source: 'https://www.elearning.rtb.gov.rw/course/view.php?id=492', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -283,19 +283,14 @@ export const PATHS: CareerPath[] = [
           'The quickest route to earning, and with your own tools it becomes a business. Certification is what separates you from casual labour.',
       },
     ],
-    opportunities: ['rtda', 'local-contractor', 'district-one-stop', 'ier', 'job-in-rwanda'],
     nextSteps: {
       studying: [
-        'Physics and maths are the gate for the degree route — protect those marks.',
-        'Spend one school holiday on a real site, even carrying materials. You will learn what the job is.',
-        'Compare the IPRC diploma and the UR degree side by side on cost and years before deciding.',
-        'Ask a site engineer what they wish they had learned earlier.',
+        'Compare your sketch with a floor plan.',
+        'Ask a technical school to show you a student project.',
       ],
       working: [
-        'Get your trade or technician certification recognised through an RTB centre.',
-        'Introduce yourself to three contractors working in your district, in person.',
-        'Register with the Institution of Engineers Rwanda if you hold an engineering qualification.',
-        'Photograph every job you finish. On this path, photos are your CV.',
+        'Draw the room to scale and label the measurements.',
+        'Ask a technician to check your drawing.',
       ],
     },
   },
@@ -312,7 +307,10 @@ export const PATHS: CareerPath[] = [
     places: ['anywhere-rwanda', 'secondary-city', 'kigali'],
     motives: ['serve-community', 'build-my-own', 'steady-income'],
     risk: ['salaried', 'job-plus-side', 'own-thing'],
-    entryPay: { min: 150000, max: 450000 },
+    today: 'Pick one crop and compare its price at two stalls.',
+    resources: [
+      { label: 'One Acre Fund careers', source: 'https://oneacrefund.org/careers', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -339,19 +337,14 @@ export const PATHS: CareerPath[] = [
           'Cheap and fast, and it pairs with land you or your family already have. One season of records is worth more than a certificate alone.',
       },
     ],
-    opportunities: ['one-acre-fund', 'rab', 'africa-improved-foods', 'cooperative-attachment', 'bdf', 'job-in-rwanda'],
     nextSteps: {
       studying: [
-        'Visit a working cooperative and ask what they lose between harvest and sale.',
-        'Grow or raise something small and keep written records of every cost.',
-        'Ask RICA and UR CAVM directly about scholarships and residence before applying.',
-        'Learn to drive a motorbike or bicycle route across your district — field jobs assume mobility.',
+        'Ask a seller how much spoils before it sells.',
+        'Compare the practical work in two agriculture programmes.',
       ],
       working: [
-        'Apply to One Acre Fund and district extension roles — both hire field officers continuously.',
-        'Pick one crop or product and learn its whole chain, from input to buyer.',
-        'Talk to BDF about what a guarantee or grant would require of you before you need it.',
-        'Keep one season of clean records. It is what turns farming into a business anyone will finance.',
+        'Estimate the cost of getting one sack to market.',
+        'Ask a grower which costs you missed.',
       ],
     },
   },
@@ -368,7 +361,11 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['steady-income', 'respected-skill', 'keep-learning'],
     risk: ['salaried', 'job-plus-side'],
-    entryPay: { min: 200000, max: 550000 },
+    today: 'List yesterday’s spending and check it against your balance.',
+    resources: [
+      { label: 'PwC Rwanda careers', source: 'https://www.pwc.com/rw/en/careers.html', checked: '2026-12-23' },
+      { label: 'RSSB careers', source: 'https://www.rssb.rw/career', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -395,19 +392,14 @@ export const PATHS: CareerPath[] = [
           'Small businesses and SACCOs need clean books and rarely have them. It is a real first rung, and it pays from month one.',
       },
     ],
-    opportunities: ['rra', 'audit-firms', 'bank-of-kigali', 'sacco-bookkeeping', 'job-in-rwanda', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
-        'Get comfortable with spreadsheets now. It is the single most transferable skill on this path.',
-        'Keep the books for a family business or a school club for one term.',
-        'Compare evening programmes at UoK and UR if you need to earn while studying.',
-        'Read what iCPAR requires — you can begin before you graduate.',
+        'Keep a simple ledger for a week.',
+        'Ask a club treasurer to show you a blank cashbook.',
       ],
       working: [
-        'Register with iCPAR and sit your first paper. Momentum matters more than speed here.',
-        'Apply to audit firm trainee intakes — they pay for your study and accelerate everything.',
-        'Offer bookkeeping to two small businesses in your neighbourhood, for a fee, this month.',
-        'Learn one accounting package properly, and say so on your CV.',
+        'Build a sample cashbook in a spreadsheet.',
+        'Ask a bookkeeper to check your totals.',
       ],
     },
   },
@@ -424,7 +416,10 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'remote-abroad', 'secondary-city'],
     motives: ['build-my-own', 'own-my-time', 'keep-learning', 'respected-skill'],
     risk: ['job-plus-side', 'own-thing', 'salaried'],
-    entryPay: { min: 150000, max: 500000 },
+    today: 'Redraw a flyer so the date and place stand out.',
+    resources: [
+      { label: 'kLab workshops', source: 'https://klab.rw/', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'diploma',
@@ -459,19 +454,14 @@ export const PATHS: CareerPath[] = [
           'Worth it if you want to run a studio rather than work in one. Not required to start earning.',
       },
     ],
-    opportunities: ['creative-studios', 'media-houses', 'moshions', 'imagine-we', 'upwork'],
     nextSteps: {
       studying: [
-        'Make one finished piece a week and publish it publicly. Twelve weeks is a portfolio.',
-        'Redesign something real and badly made near you, then explain why yours is better.',
-        'Offer to do posters and social media for a school event or church — free, once, for the portfolio.',
-        'Learn one tool deeply rather than four badly.',
+        'Show both versions to a friend for five seconds each.',
+        'Ask which details they remember and revise the flyer.',
       ],
       working: [
-        'Put ten pieces online with the brief and the outcome beside each one.',
-        'Set a price and say it out loud. Underpricing is the main reason designers quit.',
-        'Approach three studios with work that matches what they already do.',
-        'Take one remote client through Upwork to learn how international briefs work.',
+        'Make a phone version of your flyer.',
+        'Save both versions with a line about what you changed.',
       ],
     },
   },
@@ -488,7 +478,8 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['serve-community', 'keep-learning', 'steady-income', 'own-my-time'],
     risk: ['salaried', 'job-plus-side', 'own-thing'],
-    entryPay: { min: 120000, max: 400000 },
+    today: 'Record a one-minute welcome for a visitor to your district.',
+    resources: [],
     routes: [
       {
         kind: 'diploma',
@@ -515,19 +506,14 @@ export const PATHS: CareerPath[] = [
           'The industry genuinely promotes people who show up and learn French, English or Swahili properly.',
       },
     ],
-    opportunities: ['hotels-lodges', 'rdb-tourism', 'african-parks', 'job-in-rwanda'],
     nextSteps: {
       studying: [
-        'Push your English and French now. Language is the main thing that separates candidates here.',
-        'Work one holiday season in a hotel or lodge, in any role.',
-        'Visit a national park and talk to a guide about how they got certified.',
-        'Look at IPRC Kitabi if conservation is what draws you rather than hotels.',
+        'Try your welcome in a second language.',
+        'Ask a guide how they trained.',
       ],
       working: [
-        'Apply to lodges in Musanze, Rubavu, Karongi and Kayonza, not only Kigali hotels.',
-        'Ask RDB what current guide certification requires.',
-        'Add a third language and put your level honestly on your CV.',
-        'Start on the floor if you must — this industry promotes visibly reliable people.',
+        'Plan a half-day visit with times and costs.',
+        'Ask a local host to check the route.',
       ],
     },
   },
@@ -544,7 +530,12 @@ export const PATHS: CareerPath[] = [
     places: ['anywhere-rwanda', 'secondary-city', 'kigali'],
     motives: ['respected-skill', 'steady-income', 'build-my-own'],
     risk: ['salaried', 'job-plus-side', 'own-thing'],
-    entryPay: { min: 150000, max: 450000 },
+    today: 'Draw a power tool you know and label its safety features.',
+    resources: [
+      { label: 'RTB welding module', source: 'https://www.elearning.rtb.gov.rw/course/view.php?id=492', checked: '2026-12-23' },
+      { label: 'Rwanda Energy Group careers', source: 'https://www.reg.rw/jobs/current', checked: '2026-12-23' },
+      { label: 'Ampersand Rwanda careers', source: 'https://ampersand-energy.breezy.hr/', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'diploma',
@@ -571,19 +562,14 @@ export const PATHS: CareerPath[] = [
           'Needed for design and project roles at REG and large contractors, not for installation work.',
       },
     ],
-    opportunities: ['reg', 'off-grid-solar', 'ampersand', 'telecom-operators', 'local-contractor', 'job-in-rwanda'],
     nextSteps: {
       studying: [
-        'Physics matters here, but hands matter more — find someone to shadow on real installations.',
-        'Get certified through an RTB centre before buying tools.',
-        'Ask an installer in your district what they get called out for most.',
-        'Look at IPRC Tumba specifically if renewable energy is the draw.',
+        'Ask a workshop instructor to check the labels.',
+        'Compare two technical courses by hours of supervised practice.',
       ],
       working: [
-        'Confirm your certification is RTQF recognised — contracts ask for it.',
-        'Apply to off-grid solar companies running district agent and installer networks.',
-        'Buy your core tools deliberately, one at a time, as jobs pay for them.',
-        'Learn battery and inverter systems. That is where the new work is.',
+        'Ask a technician which certification their employer checks.',
+        'Look up a supervised practical course.',
       ],
     },
   },
@@ -600,7 +586,10 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda'],
     motives: ['serve-community', 'respected-skill', 'steady-income'],
     risk: ['salaried'],
-    entryPay: { min: 250000, max: 650000 },
+    today: 'Summarise a public notice in three sentences.',
+    resources: [
+      { label: 'ILPD Diploma in Legal Practice', source: 'https://www.ilpd.ac.rw/academic/postgraduate-programmes/diploma-in-legal-practice', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'degree',
@@ -619,19 +608,14 @@ export const PATHS: CareerPath[] = [
           'District posts are less contested than Kigali ones, and evening programmes let you add the qualification while employed.',
       },
     ],
-    opportunities: ['district-administration', 'mifotra-recruitment', 'ilpd', 'rwanda-bar', 'rra'],
     nextSteps: {
       studying: [
-        'Write more than you are asked to. This path is decided by how clearly you write.',
-        'Follow one real policy or case in the news for a month and form your own view.',
-        'Understand the ILPD step before choosing law — the LLB alone is not enough to practise.',
-        'Join debate or moot court if your school has it. If not, start one.',
+        'Ask a classmate to explain the notice from your summary.',
+        'Compare a law programme with public administration.',
       ],
       working: [
-        'Set a weekly reminder for the MIFOTRA portal. Public posts close on strict dates.',
-        'Apply to district posts as well as Kigali ones — they open more often and promote faster.',
-        'If you hold an LLB, secure pupillage with a supervising advocate now.',
-        'Keep a folder of documents you have drafted. Public service interviews test written work.',
+        'Draft a plain-language reply to a question about the notice.',
+        'Look up the documents required for one district post.',
       ],
     },
   },
@@ -648,7 +632,11 @@ export const PATHS: CareerPath[] = [
     places: ['kigali', 'secondary-city', 'anywhere-rwanda', 'remote-abroad'],
     motives: ['build-my-own', 'own-my-time', 'serve-community'],
     risk: ['own-thing', 'job-plus-side'],
-    entryPay: null,
+    today: 'Ask a neighbour what they’d pay someone to take off their hands.',
+    resources: [
+      { label: 'Norrsken House Kigali', source: 'https://www.norrsken.org/houses/kigali', checked: '2026-12-23' },
+      { label: 'Inkomoko careers', source: 'https://www.inkomoko.com/get-involved/careers', checked: '2026-12-23' },
+    ],
     routes: [
       {
         kind: 'short',
@@ -675,19 +663,14 @@ export const PATHS: CareerPath[] = [
           'Useful for networks and for financing conversations. It will not, by itself, produce customers.',
       },
     ],
-    opportunities: ['bdf', 'inkomoko', 'norrsken', 'youthconnekt', 'sacco-bookkeeping'],
     nextSteps: {
       studying: [
-        'Sell something small this month — anything — and write down what you learned.',
-        'Find one business owner who will let you help on Saturdays.',
-        'Register nothing and borrow nothing until you have paying customers.',
-        'Keep every cost in a notebook. Records are what make you fundable later.',
+        'Ask two more people about the same problem.',
+        'Estimate the cost of solving it once.',
       ],
       working: [
-        'Find your first ten paying customers before you spend anything on branding.',
-        'Separate business money from personal money from day one, even with mobile money.',
-        'Talk to Inkomoko or BDF about advisory before you need a loan.',
-        'Go to public events at Norrsken House or kLab monthly. Most opportunities come through people.',
+        'Write a one-sentence offer and name a price.',
+        'Ask three potential customers what they would change.',
       ],
     },
   },

@@ -269,7 +269,12 @@ export function readAnswers(answers: Answers): { facts: InterviewFacts; traits: 
 
 /** True once every visible question has an answer. */
 export function isComplete(answers: Answers): boolean {
-  return visibleQuestions(answers).every((question) => (answers[question.id] ?? []).length > 0);
+  return visibleQuestions(answers).every((question) => {
+    const choices = answers[question.id] ?? [];
+    return choices.length > 0 && choices.length <= (question.maxChoices ?? 1)
+      && new Set(choices).size === choices.length
+      && choices.every(id => question.options.some(option => option.id === id));
+  });
 }
 
 /** The label a person picked, for quoting their own words back to them. */

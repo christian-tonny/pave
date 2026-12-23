@@ -1,6 +1,5 @@
-import { labelFor, readAnswers } from './interview';
+import { isComplete, labelFor, readAnswers } from './interview';
 import { programmesByIds } from './institutions';
-import { opportunitiesByIds } from './opportunities';
 import { PATHS } from './paths';
 import { TRAITS } from './types';
 import type {
@@ -8,7 +7,6 @@ import type {
   CareerPath,
   InterviewFacts,
   InterviewResult,
-  Opportunity,
   PathMatch,
   PathRoute,
   Programme,
@@ -357,14 +355,6 @@ function personaliseSteps(
     .slice(0, 5);
 }
 
-function pickOpportunities(path: CareerPath, facts: InterviewFacts): Opportunity[] {
-  const all = opportunitiesByIds(path.opportunities);
-  const stage = facts.stage;
-  const forStage = stage ? all.filter((opportunity) => opportunity.stages.includes(stage)) : all;
-  const rest = all.filter((opportunity) => !forStage.includes(opportunity));
-  return [...forStage, ...rest].slice(0, 4);
-}
-
 function scorePath(path: CareerPath, facts: InterviewFacts, traits: TraitScores, answers: Answers): PathMatch {
   // A score is mostly about what someone is drawn to, then moved by whether they
   // can actually start this path from where they stand. The circumstance term
@@ -402,7 +392,6 @@ function scorePath(path: CareerPath, facts: InterviewFacts, traits: TraitScores,
     tensions,
     route,
     programmes,
-    opportunities: pickOpportunities(path, facts),
     nextSteps: personaliseSteps(baseSteps, path, facts, route),
   };
 }
@@ -423,7 +412,7 @@ const COMMITMENT_PHRASE: Record<string, string> = {
   continuing: 'you want to use the programme you are already in',
 };
 
-function buildSummary(facts: InterviewFacts, traits: TraitScores, top: PathMatch | undefined): string {
+function buildSummary(facts: InterviewFacts, traits: TraitScores): string {
   const sentences: string[] = [];
 
   const opening = facts.stage ? STAGE_OPENING[facts.stage] : 'You are working out what fits';
@@ -443,23 +432,12 @@ function buildSummary(facts: InterviewFacts, traits: TraitScores, top: PathMatch
     sentences.push(`You told us ${commitment}.`);
   }
 
-  if (top) {
-    sentences.push(`Against that, ${top.path.title.toLowerCase()} fits you best — and there is a way in from where you stand.`);
-  }
-
   return sentences.join(' ');
 }
 
-function pickFunding(facts: InterviewFacts): Opportunity[] {
-  if (facts.money === 'covered') return [];
-  const needsStudyMoney =
-    facts.commitment === 'degree' || facts.commitment === 'diploma' || facts.commitment === 'continuing';
-  if (!needsStudyMoney && facts.money !== 'needs-scholarship') return [];
-  return opportunitiesByIds(['brd-student-loan', 'mastercard-foundation']);
-}
-
-/** Score every path against a completed (or partly completed) interview. */
+/** Score every path against a completed interview. */
 export function scoreInterview(answers: Answers): InterviewResult {
+  if (!isComplete(answers)) throw new Error("Could not score the interview.");
   const { facts, traits } = readAnswers(answers);
 
   const matches = PATHS.map((path) => scorePath(path, facts, traits, answers)).sort(
@@ -472,8 +450,7 @@ export function scoreInterview(answers: Answers): InterviewResult {
     matches: top,
     traits,
     facts,
-    funding: pickFunding(facts),
-    summary: buildSummary(facts, traits, top[0]),
+    summary: buildSummary(facts, traits),
     schoolsFirst: facts.stage === 'in-secondary' || facts.stage === 'finished-s6',
     completedAt: Date.now(),
     version: RESULT_VERSION,

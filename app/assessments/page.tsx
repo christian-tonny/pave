@@ -39,7 +39,7 @@ export default function AssessmentsPage() {
             Career Assessment
           </h1>
           <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-700">
-            Discover Your Perfect Career Match
+            Explore careers in Rwanda
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export default function AssessmentsPage() {
                 <h3 className="text-base sm:text-lg md:text-xl font-black uppercase">15 Minutes</h3>
               </div>
               <p className="text-sm font-bold text-gray-700">
-                Complete at your own pace - progress is saved automatically
+                Complete at your own pace
               </p>
             </div>
 
@@ -85,7 +85,7 @@ export default function AssessmentsPage() {
                 <div className="p-2 bg-primary border-2 border-black">
                   <Sparkles className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-black uppercase">Top 25 Matches</h3>
+                <h3 className="text-xl font-black uppercase">Paths to explore</h3>
               </div>
               <p className="text-sm font-bold text-gray-700">
                 Get detailed career recommendations with personalized insights
@@ -186,12 +186,9 @@ export default function AssessmentsPage() {
                             <span className="text-sm font-bold text-gray-600">
                               {formatAssessmentDate(result.completedAt)}
                             </span>
-                            <span className="px-2 py-1 bg-brutal-green text-black text-xs font-bold border-2 border-black">
-                              {Math.round(topMatch?.matchPercentage || 0)}% Match
-                            </span>
                           </div>
                           <h3 className="text-xl font-black mb-1">
-                            Top Match: {topCareer?.title || 'Unknown Career'}
+                            {topCareer?.title || 'Result unavailable'}
                           </h3>
                           <p className="text-sm text-gray-700 font-bold">
                             {topCareer?.category || 'No description available'}
