@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, RotateCcw } from 'lucide-react';
-import { SignedOut } from '@clerk/nextjs';
+import { useUser } from '@clerk/nextjs';
+import { useQuery } from 'convex/react';
+import { useRouter } from 'next/navigation';
+import { api } from '@/convex/_generated/api';
 import { isComplete } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
 import { clearAnswers, loadAnswers } from '@/lib/pave/storage';
@@ -32,16 +35,27 @@ function tuitionLine(programme: Programme): string {
 }
 
 export default function ResultsPage() {
-  const [answers, setAnswers] = useState<Answers | null>(null);
+  const router = useRouter();
+  const { isLoaded, isSignedIn } = useUser();
+  const path = useQuery(api.studentProfiles.myPath, isSignedIn ? {} : 'skip');
+  const [guest, setGuest] = useState<Answers | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    setAnswers(loadAnswers());
-  }, []);
+    if (isLoaded && !isSignedIn) setGuest(loadAnswers());
+    if (path?.resultId) router.replace(`/assessment/results?id=${path.resultId}`);
+  }, [isLoaded, isSignedIn, path, router]);
 
+  const answers = !isLoaded ? null : isSignedIn
+    ? path === undefined || path?.resultId ? null : path?.answers ?? {}
+    : guest;
   const result: InterviewResult | null = useMemo(() => {
-    if (!answers || !isComplete(answers) || Object.keys(answers).length === 0) return null;
-    return scoreInterview(answers);
+    if (!answers || !isComplete(answers)) return null;
+    try {
+      return scoreInterview(answers);
+    } catch {
+      return null;
+    }
   }, [answers]);
 
   if (answers === null) {
@@ -56,11 +70,8 @@ export default function ResultsPage() {
     return (
       <div className="min-h-screen bg-pave-paper">
         <div className="container mx-auto max-w-2xl px-4 py-24">
-          <h1 className="font-display text-3xl text-pave-ink">Nothing here yet</h1>
-          <p className="mt-4 text-pave-soft leading-relaxed">
-            Your path appears once you have finished the interview. It takes about six minutes, and you
-            can stop and come back.
-          </p>
+          <h1 className="font-display text-3xl text-pave-ink">Finish the assessment first</h1>
+          {isComplete(answers) && <p role="alert">We couldn’t score your answers. Please try again.</p>}
           <Link
             href="/interview"
             className="mt-8 inline-flex items-center gap-2 px-6 py-3 min-h-[48px] bg-pave-ink text-white rounded-full hover:bg-pave-clay transition-colors"
@@ -85,7 +96,7 @@ export default function ResultsPage() {
       <div className="container mx-auto max-w-3xl px-4 py-12 sm:py-16">
         {/* Summary */}
         <header>
-          <p className="text-xs uppercase tracking-[0.2em] text-pave-soft">Your path</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-pave-soft">Paths to explore</p>
           <h1 className="mt-5 font-display text-3xl sm:text-4xl leading-tight text-balance">
             {active.path.title}
           </h1>
@@ -190,9 +201,6 @@ export default function ResultsPage() {
         {others.length > 0 ? (
           <section className="mt-14">
             <h2 className="font-display text-2xl">Also worth a look</h2>
-            <p className="mt-2 text-pave-soft">
-              Your answers fit these too. Open one to see its route, schools and next steps instead.
-            </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {others.map((match) => (
                 <button
@@ -219,25 +227,12 @@ export default function ResultsPage() {
 
         {/* Housekeeping */}
         <section className="mt-14 border-t border-pave-line pt-8 space-y-4 text-sm text-pave-soft">
-          <SignedOut>
-            <p>
-              Your answers live in this browser only.{' '}
-              <Link href="/sign-up" className="underline decoration-pave-line hover:text-pave-ink">
-                Make an account
-              </Link>{' '}
-              to keep this path.
-            </p>
-          </SignedOut>
-          <p>
-            Fees, intakes and openings change. Confirm anything here with the institution or employer
-            before you act on it — the links go to their own pages.
-          </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <button
               type="button"
               onClick={() => {
-                clearAnswers();
-                window.location.href = '/interview';
+                if (!isSignedIn) clearAnswers();
+                router.push('/interview?retake=1');
               }}
               className="inline-flex items-center gap-2 text-pave-soft hover:text-pave-ink transition-colors pave-focus rounded-md"
             >

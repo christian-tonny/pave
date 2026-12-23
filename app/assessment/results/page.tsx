@@ -26,9 +26,11 @@ function AssessmentResultsContent() {
   const toggleBookmark = useMutation(api.savedCareers.toggle);
   const trackEvent = useMutation(api.analytics.trackEvent);
 
-  // Get mentors for top matched careers (top 3)
-  const topCareerIds = allResults && allResults.length > 0
-    ? allResults[0].careerMatches.slice(0, 3).map(m => m.careerId).filter(Boolean) as any[]
+  const currentResult = resultId ? allResults?.find(result => result._id === resultId) : allResults?.[0];
+
+  // Get mentors for the selected result.
+  const topCareerIds = currentResult
+    ? currentResult.careerMatches.slice(0, 3).map(m => m.careerId).filter(Boolean) as any[]
     : [];
 
   const relevantMentors = useQuery(
@@ -64,21 +66,6 @@ function AssessmentResultsContent() {
     }
   };
 
-  // Find the specific result by ID, or use the most recent one
-  let currentResult = null;
-  if (allResults && allResults.length > 0) {
-    if (resultId) {
-      currentResult = allResults.find(r => r._id === resultId);
-      if (!currentResult) {
-        // If specific result not found, use most recent
-        currentResult = allResults[0];
-      }
-    } else {
-      // No ID specified, use most recent
-      currentResult = allResults[0];
-    }
-  }
-
   const isLoading = authLoading || (user && allResults === undefined);
   const currentResultId = currentResult?._id;
 
@@ -97,61 +84,9 @@ function AssessmentResultsContent() {
   const displayMatches = currentResult
     ? currentResult.careerMatches.map(m => ({
         career: m.career,
-        matchScore: Math.round(m.matchPercentage),
         reasons: m.matchReasons,
       })).filter(m => m.career !== null)
     : [];
-
-  // Get assessment scores for strengths narrative
-  const scores = currentResult?.scores;
-
-  // Generate strengths narrative
-  const generateStrengthsNarrative = () => {
-    if (!scores?.riasec) return null;
-
-    const riasec = scores.riasec;
-    const topTypes = Object.entries(riasec)
-      .sort(([, a], [, b]) => (b as number) - (a as number))
-      .slice(0, 3)
-      .map(([type]) => type);
-
-    const strengthsMap: Record<string, { title: string; description: string; careers: string }> = {
-      realistic: {
-        title: "🔧 Hands-On Problem Solver",
-        description: "You excel at practical, tangible work. You like building, fixing, and working with tools or equipment. Your mechanical aptitude and preference for concrete results make you effective in hands-on roles.",
-        careers: "Engineering, Construction, Manufacturing, IT Support"
-      },
-      investigative: {
-        title: "🔬 Analytical Thinker",
-        description: "You excel at breaking down complex problems logically. Research, data analysis, and systematic thinking come naturally to you. You enjoy understanding how things work at a deep level.",
-        careers: "Data Analyst, Researcher, Scientist, Software Developer"
-      },
-      artistic: {
-        title: "🎨 Creative Innovator",
-        description: "You excel at creative and original thinking. Design, artistic expression, and innovative solutions are your strengths. You bring fresh perspectives and aesthetic sensibility to your work.",
-        careers: "Designer, Writer, Artist, Content Creator, Marketing"
-      },
-      social: {
-        title: "🤝 People Champion",
-        description: "You excel at helping and working with people. Teaching, mentoring, and supporting others energizes you. Your empathy and communication skills make you effective in people-focused roles.",
-        careers: "Teacher, Counselor, Healthcare, Human Resources"
-      },
-      enterprising: {
-        title: "💼 Strategic Leader",
-        description: "You excel at leading and influencing others. Taking initiative, making decisions, and driving projects forward are your strengths. Your entrepreneurial mindset helps you spot opportunities.",
-        careers: "Manager, Entrepreneur, Sales, Business Development"
-      },
-      conventional: {
-        title: "📊 Systematic Organizer",
-        description: "You excel at structure and organization. Detail-oriented work, processes, and systems are your forte. Your conscientiousness and reliability make you excellent at maintaining order.",
-        careers: "Accountant, Administrator, Project Manager, Analyst"
-      },
-    };
-
-    return topTypes.map(type => strengthsMap[type]).filter(Boolean);
-  };
-
-  const strengths = generateStrengthsNarrative();
 
   // Show loading state
   if (isLoading) {
@@ -171,13 +106,13 @@ function AssessmentResultsContent() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-md">
-          <h2 className="text-2xl font-black mb-4">No Results Found</h2>
+          <h2 className="text-2xl font-black mb-4">{currentResult || resultId ? "This result is unavailable" : "Finish the assessment first"}</h2>
           <p className="text-gray-700 font-bold mb-6">
-            Complete the assessment to see your career matches.
+            {currentResult || resultId ? "Please check your saved results." : "Explore a few paths that might suit you."}
           </p>
-          <Link href="/assessment">
+          <Link href="/assessments">
             <button className="px-6 py-3 bg-primary text-white font-bold uppercase border-3 border-black shadow-brutal hover:shadow-brutal-lg transition-all">
-              Take Assessment
+              Assessments
             </button>
           </Link>
         </div>
@@ -194,17 +129,17 @@ function AssessmentResultsContent() {
             <Sparkles className="w-12 h-12 text-black" />
           </div>
           <h1 className="text-5xl md:text-7xl font-black mb-4 uppercase">
-            Your Career Matches!
+            Paths to explore
           </h1>
           <p className="text-2xl font-bold text-gray-700">
-            Here are your top {displayMatches.length} career recommendations
+            {displayMatches.slice(0, 3).map(match => match.career?.title).join(" · ")}
           </p>
         </div>
 
         {/* Results Grid */}
         <div className="space-y-6 mb-12">
           {displayMatches.slice(0, showAllMatches ? undefined : 10).map((match, index) => {
-            const { career, matchScore, reasons } = match;
+            const { career, reasons } = match;
 
             if (!career) return null;
 
@@ -275,17 +210,6 @@ function AssessmentResultsContent() {
                           )}
                         </div>
 
-                        {/* Match Score */}
-                        <div className="flex-shrink-0 md:ml-6">
-                          <div className="text-center p-4 bg-primary border-3 border-black">
-                            <div className="text-4xl font-black text-white mb-1">
-                              {matchScore}%
-                            </div>
-                            <div className="text-xs font-black uppercase text-white">
-                              Match
-                            </div>
-                          </div>
-                        </div>
                       </div>
 
                       {/* Actions */}
@@ -328,30 +252,6 @@ function AssessmentResultsContent() {
             </div>
           )}
         </div>
-
-        {/* Your Strengths Section */}
-        {strengths && strengths.length > 0 && (
-          <div className="bg-white border-3 border-black shadow-brutal p-8 mb-8">
-            <h2 className="text-3xl font-black mb-6 uppercase">Your Top Strengths</h2>
-            <p className="text-lg font-bold text-gray-700 mb-6">
-              Based on your assessment, here&apos;s what makes you unique:
-            </p>
-            <div className="space-y-6">
-              {strengths.map((strength, index) => (
-                <div key={index} className="border-2 border-black p-6 bg-background">
-                  <h3 className="text-2xl font-black mb-3">{strength.title}</h3>
-                  <p className="text-base font-bold text-gray-700 mb-3">
-                    {strength.description}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-gray-600 uppercase">Best fit careers:</span>
-                    <span className="text-sm font-bold text-primary">{strength.careers}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Relevant Mentors Section */}
         {relevantMentors && relevantMentors.length > 0 && (
@@ -459,83 +359,6 @@ function AssessmentResultsContent() {
               These institutions offer programs that align with your top career matches.
               Click "Visit Website" to learn about admission requirements and application processes.
             </p>
-          </div>
-        )}
-
-        {/* Next Steps Section */}
-        {displayMatches.length > 0 && displayMatches[0].career && (
-          <div className="bg-white border-3 border-black shadow-brutal p-8 mb-8">
-            <h2 className="text-3xl font-black mb-6 uppercase">Your Next Steps</h2>
-            <p className="text-lg font-bold text-gray-700 mb-6">
-              Based on your top match ({displayMatches[0].career.title}), here&apos;s what you should do next:
-            </p>
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="border-2 border-black p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-accent border-2 border-black flex items-center justify-center">
-                    <span className="text-xl font-black text-black">1</span>
-                  </div>
-                  <h3 className="text-xl font-black">Research Deeply</h3>
-                </div>
-                <p className="text-sm font-bold text-gray-700 mb-3">
-                  Read the detailed career guide to understand day-to-day work, required education, and career progression.
-                </p>
-                <Link href={`/careers/${displayMatches[0].career._id}`}>
-                  <button className="px-4 py-2 bg-black text-white font-bold text-sm border-2 border-black hover:shadow-brutal transition-all">
-                    View Career Guide →
-                  </button>
-                </Link>
-              </div>
-
-              <div className="border-2 border-black p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-primary border-2 border-black flex items-center justify-center">
-                    <span className="text-xl font-black text-black">2</span>
-                  </div>
-                  <h3 className="text-xl font-black">Compare Options</h3>
-                </div>
-                <p className="text-sm font-bold text-gray-700 mb-3">
-                  Not sure between your top matches? Compare them side-by-side to see the differences.
-                </p>
-                <Link href={`/careers/compare?ids=${displayMatches.slice(0, 3).map(m => m.career?._id).filter(Boolean).join(',')}`}>
-                  <button className="px-4 py-2 bg-black text-white font-bold text-sm border-2 border-black hover:shadow-brutal transition-all">
-                    Compare Top 3 Careers →
-                  </button>
-                </Link>
-              </div>
-
-              <div className="border-2 border-black p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-secondary border-2 border-black flex items-center justify-center">
-                    <span className="text-xl font-black text-black">3</span>
-                  </div>
-                  <h3 className="text-xl font-black">Talk to Professionals</h3>
-                </div>
-                <p className="text-sm font-bold text-gray-700 mb-3">
-                  Connect with mentors who work in your top career matches for real-world insights.
-                </p>
-                <Link href="/mentors">
-                  <button className="px-4 py-2 bg-black text-white font-bold text-sm border-2 border-black hover:shadow-brutal transition-all">
-                    Find Mentors →
-                  </button>
-                </Link>
-              </div>
-
-              <div className="border-2 border-black p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-brutal-green border-2 border-black flex items-center justify-center">
-                    <span className="text-xl font-black text-black">4</span>
-                  </div>
-                  <h3 className="text-xl font-black">Start Learning</h3>
-                </div>
-                <p className="text-sm font-bold text-gray-700 mb-3">
-                  Begin building skills relevant to your top careers through online courses and projects.
-                </p>
-                <button className="px-4 py-2 bg-gray-200 text-gray-600 font-bold text-sm border-2 border-black cursor-not-allowed" disabled>
-                  Coming Soon
-                </button>
-              </div>
-            </div>
           </div>
         )}
 

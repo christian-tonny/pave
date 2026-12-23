@@ -16,7 +16,7 @@ export default function AssessmentIntroPage() {
             Career Assessment
           </h1>
           <p className="text-2xl font-bold text-gray-700">
-            Discover Your Perfect Career Match
+            Explore careers in Rwanda
           </p>
         </div>
 
@@ -62,7 +62,7 @@ export default function AssessmentIntroPage() {
                 <div className="p-2 bg-primary border-2 border-black">
                   <Sparkles className="w-6 h-6 text-white" />
                 </div>
-                <h3 className="text-xl font-black uppercase">Top 25 Matches</h3>
+                <h3 className="text-xl font-black uppercase">Paths to explore</h3>
               </div>
               <p className="text-sm font-bold text-gray-700">
                 Get personalized career recommendations with detailed match insights

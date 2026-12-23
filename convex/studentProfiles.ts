@@ -1,3 +1,7 @@
+import type { Id, Doc } from "./_generated/dataModel";
+import type { QueryCtx, MutationCtx } from "./_generated/server";
+import { scoreInterview } from "../lib/pave/match";
+
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./users";
@@ -119,3 +123,51 @@ export const incrementAssessmentsTaken = mutation({
     }
   },
 });
+
+function privateProfile(ctx: QueryCtx, userId: Id<"users">) {
+  return ctx.db.query("pathProfiles").withIndex("by_user", q => q.eq("userId", userId)).unique();
+}
+
+export async function updatePath(ctx: MutationCtx, userId: Id<"users">,
+  changes: Partial<Pick<Doc<"pathProfiles">, "interview" | "resultId" | "skills">>) {
+  const profile = await privateProfile(ctx, userId);
+  if (profile) await ctx.db.patch(profile._id, changes);
+  else await ctx.db.insert("pathProfiles", { userId, skills: [], ...changes });
+}
+
+export const finishInterview = mutation({
+  args: { answers: v.record(v.string(), v.array(v.string())) },
+  handler: async (ctx, { answers }) => {
+    const user = await getCurrentUserOrThrow(ctx);
+    const { matches, completedAt } = scoreInterview(answers);
+    const suggestions = matches.map(({ path: { id, title } }) => ({ id, title }));
+    await updatePath(ctx, user._id, { interview: { answers, suggestions, completedAt } });
+  },
+});
+
+export function lastAssessment(ctx: QueryCtx, userId: Id<"users">) {
+  return ctx.db.query("assessmentResults").withIndex("by_student", q => q.eq("studentId", userId))
+    .order("desc").first();
+}
+
+export async function readPath(ctx: QueryCtx) {
+  const user = await getCurrentUser(ctx);
+  if (!user) return null;
+  const profile = await privateProfile(ctx, user._id);
+  // Older students already have results. They can use them without a retake.
+  const result = profile?.resultId ? await ctx.db.get(profile.resultId) : await lastAssessment(ctx, user._id);
+  const skills = profile?.skills ?? [];
+  if (profile?.interview && (!result || profile.interview.completedAt >= result.completedAt)) {
+    return { ...profile.interview, skills, resultId: null };
+  }
+  if (!result) return null;
+  const suggestions = await Promise.all(result.careerMatches.slice(0, 3).map(async match => {
+    const id = ctx.db.normalizeId("careers", match.careerId);
+    const career = id && await ctx.db.get(id);
+    return career && { id: career._id, title: career.title };
+  }));
+  return { resultId: result._id, answers: null, completedAt: result.completedAt,
+    suggestions: suggestions.filter(item => item !== null), skills };
+}
+
+export const myPath = query({ args: {}, handler: readPath });

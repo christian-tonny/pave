@@ -1,4 +1,4 @@
-import { labelFor, readAnswers } from './interview';
+import { isComplete, labelFor, readAnswers } from './interview';
 import { programmesByIds } from './institutions';
 import { opportunitiesByIds } from './opportunities';
 import { PATHS } from './paths';
@@ -423,7 +423,7 @@ const COMMITMENT_PHRASE: Record<string, string> = {
   continuing: 'you want to use the programme you are already in',
 };
 
-function buildSummary(facts: InterviewFacts, traits: TraitScores, top: PathMatch | undefined): string {
+function buildSummary(facts: InterviewFacts, traits: TraitScores): string {
   const sentences: string[] = [];
 
   const opening = facts.stage ? STAGE_OPENING[facts.stage] : 'You are working out what fits';
@@ -443,10 +443,6 @@ function buildSummary(facts: InterviewFacts, traits: TraitScores, top: PathMatch
     sentences.push(`You told us ${commitment}.`);
   }
 
-  if (top) {
-    sentences.push(`Against that, ${top.path.title.toLowerCase()} fits you best — and there is a way in from where you stand.`);
-  }
-
   return sentences.join(' ');
 }
 
@@ -458,8 +454,9 @@ function pickFunding(facts: InterviewFacts): Opportunity[] {
   return opportunitiesByIds(['brd-student-loan', 'mastercard-foundation']);
 }
 
-/** Score every path against a completed (or partly completed) interview. */
+/** Score every path against a completed interview. */
 export function scoreInterview(answers: Answers): InterviewResult {
+  if (!isComplete(answers)) throw new Error("Could not score the interview.");
   const { facts, traits } = readAnswers(answers);
 
   const matches = PATHS.map((path) => scorePath(path, facts, traits, answers)).sort(
@@ -473,7 +470,7 @@ export function scoreInterview(answers: Answers): InterviewResult {
     traits,
     facts,
     funding: pickFunding(facts),
-    summary: buildSummary(facts, traits, top[0]),
+    summary: buildSummary(facts, traits),
     schoolsFirst: facts.stage === 'in-secondary' || facts.stage === 'finished-s6',
     completedAt: Date.now(),
     version: RESULT_VERSION,

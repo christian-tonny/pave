@@ -1,3 +1,5 @@
+import { lastAssessment, updatePath } from "./studentProfiles";
+import { calculateProfileFromAnswers, getTop3RIASEC, matchStudentToCareers } from "../lib/assessment-algorithm";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./users";
@@ -75,38 +77,36 @@ export const getResults = query({
 export const saveResult = mutation({
   args: {
     assessmentId: v.id("assessments"),
-    answers: v.any(),
-    careerMatches: v.array(
-      v.object({
-        careerId: v.string(),
-        matchPercentage: v.number(),
-        matchReasons: v.array(v.string()),
-        interestScore: v.optional(v.number()),
-        valueScore: v.optional(v.number()),
-        personalityScore: v.optional(v.number()), // NEW: Big Five personality score
-        environmentScore: v.optional(v.number()),
-      })
-    ),
-    scores: v.optional(v.any()), // NEW: Store calculated scores for display
+    answers: v.record(v.string(), v.number()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { assessmentId, answers }) => {
     const user = await getCurrentUserOrThrow(ctx);
+    const assessment = await ctx.db.get(assessmentId);
+    if (!assessment || assessment.questionCount !== 25 || assessment.questions.length !== 25 ||
+        assessment.questions.some(({ id }, index) => id !== `q${index + 1}`)) {
+      throw new Error("Could not score this assessment.");
+    }
+    const profile = calculateProfileFromAnswers(answers);
+    const careers = await ctx.db.query("careers").collect();
+    const matches = matchStudentToCareers(profile, careers, 25);
+    if (!matches.length) throw new Error("Could not score any paths.");
 
     const resultId = await ctx.db.insert("assessmentResults", {
-      assessmentId: args.assessmentId,
+      assessmentId,
       studentId: user._id.toString(),
-      answers: args.answers,
-      careerMatches: args.careerMatches,
-      scores: args.scores, // NEW: Store RIASEC, values, bigFive, workStyle scores
+      answers,
+      careerMatches: matches.map(({ topRIASEC, ...match }) => match),
+      scores: { ...profile, topRIASEC: getTop3RIASEC(profile.riasec) },
       completedAt: Date.now(),
     });
 
+    await updatePath(ctx, user._id, { resultId });
     await ctx.db.insert("analyticsEvents", {
       eventName: "assessment_completed",
       actorUserId: user._id,
       actorRole: user.role,
       metadata: {
-        assessmentId: args.assessmentId,
+        assessmentId,
         resultId,
       },
       createdAt: Date.now(),
@@ -132,6 +132,8 @@ export const deleteResult = mutation({
     }
 
     await ctx.db.delete(args.resultId);
+    const latest = await lastAssessment(ctx, user._id);
+    await updatePath(ctx, user._id, { resultId: latest?._id });
     return { success: true };
   },
 });

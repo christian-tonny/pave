@@ -51,6 +51,18 @@ export default defineSchema({
     }))),
   }).index("by_user", ["userId"]),
 
+  // Private assessment data stays separate from publicly readable school profiles.
+  pathProfiles: defineTable({
+    userId: v.id("users"),
+    skills: v.array(v.string()),
+    interview: v.optional(v.object({
+      answers: v.record(v.string(), v.array(v.string())),
+      suggestions: v.array(v.object({ id: v.string(), title: v.string() })),
+      completedAt: v.number(),
+    })),
+    resultId: v.optional(v.id("assessmentResults")),
+  }).index("by_user", ["userId"]),
+
   // Career profiles
   careers: defineTable({
     title: v.string(),

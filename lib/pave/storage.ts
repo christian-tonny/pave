@@ -4,8 +4,6 @@ import type { Answers } from './types';
 /**
  * The interview is kept in the browser so that a refresh, a dropped connection or
  * a walk to a better signal never costs someone their answers.
- *
- * Convex persistence per account is the next step; nothing here assumes it.
  */
 const ANSWERS_KEY = 'pave.interview.answers.v1';
 const VERSION_KEY = 'pave.interview.version';
@@ -44,13 +42,14 @@ export function loadAnswers(): Answers {
   }
 }
 
-export function saveAnswers(answers: Answers): void {
-  if (!available()) return;
+export function saveAnswers(answers: Answers): boolean {
+  if (!available()) return false;
   try {
     window.localStorage.setItem(ANSWERS_KEY, JSON.stringify(answers));
     window.localStorage.setItem(VERSION_KEY, String(RESULT_VERSION));
+    return true;
   } catch {
-    // A full or blocked storage quota must never stop the interview.
+    return false;
   }
 }
 
