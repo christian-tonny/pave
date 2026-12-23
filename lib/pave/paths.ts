@@ -59,7 +59,6 @@ export const PATHS: CareerPath[] = [
           'Free, and the hardest route to finish alone. Only viable if you show up somewhere like kLab weekly and build things people can see.',
       },
     ],
-    opportunities: ['irembo', 'bk-techouse', 'awesomity', 'klab-community', 'job-in-rwanda', 'upwork', 'andela'],
     nextSteps: {
       studying: [
         'Confirm which combination and marks the programme needs, then work backwards to what you must pass.',
@@ -115,7 +114,6 @@ export const PATHS: CareerPath[] = [
           'If you already handle records, sales or M&E data, ask for the reporting work. That is the analyst job, before the title.',
       },
     ],
-    opportunities: ['nisr', 'bank-of-kigali', 'rssb', 'risa', 'job-in-rwanda', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
         'Take maths seriously this term — it is the actual entry requirement, whatever the brochure says.',
@@ -171,7 +169,6 @@ export const PATHS: CareerPath[] = [
           'The fastest legitimate entry into paid care work, and a way to test whether the work suits you before committing years to it.',
       },
     ],
-    opportunities: ['rbc', 'chuk', 'king-faisal', 'partners-in-health', 'health-centre-community', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
         'Keep biology and chemistry strong — they are the gate, not a preference.',
@@ -227,7 +224,6 @@ export const PATHS: CareerPath[] = [
           'Private schools hire assistants and contract teachers without a full degree. Weekend programmes let you qualify while earning.',
       },
     ],
-    opportunities: ['reb-teaching', 'private-schools', 'tutoring-start', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
         'Choose the subject you would still want to explain on a bad day.',
@@ -283,7 +279,6 @@ export const PATHS: CareerPath[] = [
           'The quickest route to earning, and with your own tools it becomes a business. Certification is what separates you from casual labour.',
       },
     ],
-    opportunities: ['rtda', 'local-contractor', 'district-one-stop', 'ier', 'job-in-rwanda'],
     nextSteps: {
       studying: [
         'Physics and maths are the gate for the degree route — protect those marks.',
@@ -339,7 +334,6 @@ export const PATHS: CareerPath[] = [
           'Cheap and fast, and it pairs with land you or your family already have. One season of records is worth more than a certificate alone.',
       },
     ],
-    opportunities: ['one-acre-fund', 'rab', 'africa-improved-foods', 'cooperative-attachment', 'bdf', 'job-in-rwanda'],
     nextSteps: {
       studying: [
         'Visit a working cooperative and ask what they lose between harvest and sale.',
@@ -395,7 +389,6 @@ export const PATHS: CareerPath[] = [
           'Small businesses and SACCOs need clean books and rarely have them. It is a real first rung, and it pays from month one.',
       },
     ],
-    opportunities: ['rra', 'audit-firms', 'bank-of-kigali', 'sacco-bookkeeping', 'job-in-rwanda', 'mifotra-recruitment'],
     nextSteps: {
       studying: [
         'Get comfortable with spreadsheets now. It is the single most transferable skill on this path.',
@@ -459,7 +452,6 @@ export const PATHS: CareerPath[] = [
           'Worth it if you want to run a studio rather than work in one. Not required to start earning.',
       },
     ],
-    opportunities: ['creative-studios', 'media-houses', 'moshions', 'imagine-we', 'upwork'],
     nextSteps: {
       studying: [
         'Make one finished piece a week and publish it publicly. Twelve weeks is a portfolio.',
@@ -515,7 +507,6 @@ export const PATHS: CareerPath[] = [
           'The industry genuinely promotes people who show up and learn French, English or Swahili properly.',
       },
     ],
-    opportunities: ['hotels-lodges', 'rdb-tourism', 'african-parks', 'job-in-rwanda'],
     nextSteps: {
       studying: [
         'Push your English and French now. Language is the main thing that separates candidates here.',
@@ -571,7 +562,6 @@ export const PATHS: CareerPath[] = [
           'Needed for design and project roles at REG and large contractors, not for installation work.',
       },
     ],
-    opportunities: ['reg', 'off-grid-solar', 'ampersand', 'telecom-operators', 'local-contractor', 'job-in-rwanda'],
     nextSteps: {
       studying: [
         'Physics matters here, but hands matter more — find someone to shadow on real installations.',
@@ -619,7 +609,6 @@ export const PATHS: CareerPath[] = [
           'District posts are less contested than Kigali ones, and evening programmes let you add the qualification while employed.',
       },
     ],
-    opportunities: ['district-administration', 'mifotra-recruitment', 'ilpd', 'rwanda-bar', 'rra'],
     nextSteps: {
       studying: [
         'Write more than you are asked to. This path is decided by how clearly you write.',
@@ -675,7 +664,6 @@ export const PATHS: CareerPath[] = [
           'Useful for networks and for financing conversations. It will not, by itself, produce customers.',
       },
     ],
-    opportunities: ['bdf', 'inkomoko', 'norrsken', 'youthconnekt', 'sacco-bookkeeping'],
     nextSteps: {
       studying: [
         'Sell something small this month — anything — and write down what you learned.',

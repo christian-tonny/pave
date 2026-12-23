@@ -16,28 +16,27 @@ const STEPS = [
   },
   {
     number: '03',
-    title: 'Get a path you can start',
-    body: 'One path that fits, two worth a look, and the first thing to do about it this week.',
+    title: 'Explore a few paths',
+    body: 'See where your skills could take you in Rwanda.',
   },
 ];
 
 const DELIVERABLES = [
   {
-    title: 'Opportunities to apply to',
-    body: 'Real employers and programmes — Irembo, One Acre Fund, district hospitals, REG, hotels in Musanze — and the boards where the posts actually appear.',
+    title: 'Opportunities in Rwanda',
+    body: 'A small selection of local programmes, with the skills they ask for.',
   },
   {
     title: 'Schools and programmes',
     body: 'If you have not started tertiary yet: the degree, the IPRC diploma and the short certified course that lead to the same work, with fees and where they are.',
   },
   {
-    title: 'Next steps this week',
-    body: 'Four or five specific moves. Volunteer at the health centre. Sit the first CPA paper. Take one dataset from NISR and write a page about it.',
+    title: 'One step this week',
+    body: 'Practise a skill for a programme that interests you.',
   },
 ];
 
 const HONEST = [
-  'Money in RWF, from Rwandan employers — not American salary averages.',
   'A TVET diploma or a certified trade is a real answer here, not a consolation prize.',
   'It asks whether you have a laptop, because some paths need one and most do not.',
   'No personality label without a next step attached to it.',

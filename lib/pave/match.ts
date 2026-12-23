@@ -1,6 +1,5 @@
 import { isComplete, labelFor, readAnswers } from './interview';
 import { programmesByIds } from './institutions';
-import { opportunitiesByIds } from './opportunities';
 import { PATHS } from './paths';
 import { TRAITS } from './types';
 import type {
@@ -8,7 +7,6 @@ import type {
   CareerPath,
   InterviewFacts,
   InterviewResult,
-  Opportunity,
   PathMatch,
   PathRoute,
   Programme,
@@ -357,14 +355,6 @@ function personaliseSteps(
     .slice(0, 5);
 }
 
-function pickOpportunities(path: CareerPath, facts: InterviewFacts): Opportunity[] {
-  const all = opportunitiesByIds(path.opportunities);
-  const stage = facts.stage;
-  const forStage = stage ? all.filter((opportunity) => opportunity.stages.includes(stage)) : all;
-  const rest = all.filter((opportunity) => !forStage.includes(opportunity));
-  return [...forStage, ...rest].slice(0, 4);
-}
-
 function scorePath(path: CareerPath, facts: InterviewFacts, traits: TraitScores, answers: Answers): PathMatch {
   // A score is mostly about what someone is drawn to, then moved by whether they
   // can actually start this path from where they stand. The circumstance term
@@ -402,7 +392,6 @@ function scorePath(path: CareerPath, facts: InterviewFacts, traits: TraitScores,
     tensions,
     route,
     programmes,
-    opportunities: pickOpportunities(path, facts),
     nextSteps: personaliseSteps(baseSteps, path, facts, route),
   };
 }
@@ -446,14 +435,6 @@ function buildSummary(facts: InterviewFacts, traits: TraitScores): string {
   return sentences.join(' ');
 }
 
-function pickFunding(facts: InterviewFacts): Opportunity[] {
-  if (facts.money === 'covered') return [];
-  const needsStudyMoney =
-    facts.commitment === 'degree' || facts.commitment === 'diploma' || facts.commitment === 'continuing';
-  if (!needsStudyMoney && facts.money !== 'needs-scholarship') return [];
-  return opportunitiesByIds(['brd-student-loan', 'mastercard-foundation']);
-}
-
 /** Score every path against a completed interview. */
 export function scoreInterview(answers: Answers): InterviewResult {
   if (!isComplete(answers)) throw new Error("Could not score the interview.");
@@ -469,7 +450,6 @@ export function scoreInterview(answers: Answers): InterviewResult {
     matches: top,
     traits,
     facts,
-    funding: pickFunding(facts),
     summary: buildSummary(facts, traits),
     schoolsFirst: facts.stage === 'in-secondary' || facts.stage === 'finished-s6',
     completedAt: Date.now(),

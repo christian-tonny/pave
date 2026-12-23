@@ -1,3 +1,4 @@
+import { opportunitiesFor, skillOptions } from "../lib/pave/opportunities";
 import type { Id, Doc } from "./_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import { scoreInterview } from "../lib/pave/match";
@@ -171,3 +172,18 @@ export async function readPath(ctx: QueryCtx) {
 }
 
 export const myPath = query({ args: {}, handler: readPath });
+
+export const saveSkills = mutation({
+  args: { skills: v.array(v.string()) },
+  handler: async (ctx, { skills }) => {
+    const user = await getCurrentUserOrThrow(ctx);
+    if (!await readPath(ctx)) throw new Error("Finish the assessment first.");
+    if (skills.some(skill => !skillOptions.includes(skill))) throw new Error("Unknown skill.");
+    await updatePath(ctx, user._id, { skills: [...new Set(skills)] });
+  },
+});
+
+export const opportunities = query({
+  args: { id: v.optional(v.string()) },
+  handler: async (ctx, { id }) => opportunitiesFor(await readPath(ctx), id),
+});

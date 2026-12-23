@@ -153,8 +153,6 @@ export interface CareerPath {
    * where the honest answer is "it depends entirely on what you build".
    */
   entryPay: { min: number; max: number } | null;
-  /** Opportunity ids, most relevant first. */
-  opportunities: string[];
   /** Concrete first moves, split by whether school comes first. */
   nextSteps: { studying: string[]; working: string[] };
 }
@@ -174,21 +172,6 @@ export interface Programme {
   note?: string;
 }
 
-export type OpportunityKind = 'employer' | 'internship' | 'programme' | 'board' | 'funding';
-
-export interface Opportunity {
-  id: string;
-  /** Organisation or programme name. */
-  org: string;
-  kind: OpportunityKind;
-  /** What you would be applying for. */
-  title: string;
-  blurb: string;
-  location: string;
-  website: string;
-  stages: Stage[];
-}
-
 export interface PathMatch {
   path: CareerPath;
   /** 0–100. */
@@ -200,7 +183,6 @@ export interface PathMatch {
   tensions: string[];
   route: PathRoute | null;
   programmes: Programme[];
-  opportunities: Opportunity[];
   nextSteps: string[];
 }
 
@@ -209,8 +191,6 @@ export interface InterviewResult {
   matches: PathMatch[];
   traits: TraitScores;
   facts: InterviewFacts;
-  /** Scholarships and loans worth checking, when money came up as a constraint. */
-  funding: Opportunity[];
   /** Two or three sentences summarising the person back to themselves. */
   summary: string;
   /** True when schools should lead the results (they are not in tertiary yet). */

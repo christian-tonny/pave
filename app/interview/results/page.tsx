@@ -11,7 +11,7 @@ import { isComplete } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
 import { clearAnswers, loadAnswers } from '@/lib/pave/storage';
 import { SiteFooter } from '@/components/pave/site-footer';
-import type { Answers, InterviewResult, Opportunity, PathMatch, Programme } from '@/lib/pave/types';
+import type { Answers, InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
 
 const FIT_LABEL: Record<PathMatch['fit'], string> = {
   strong: 'Strong fit',
@@ -21,11 +21,6 @@ const FIT_LABEL: Record<PathMatch['fit'], string> = {
 
 function money(amount: number): string {
   return amount.toLocaleString('en-US');
-}
-
-function payLine(match: PathMatch): string {
-  if (!match.path.entryPay) return 'You set the price — it depends entirely on what you build.';
-  return `${money(match.path.entryPay.min)} – ${money(match.path.entryPay.max)} RWF a month to start`;
 }
 
 function tuitionLine(programme: Programme): string {
@@ -89,7 +84,7 @@ export default function ResultsPage() {
   const others = result.matches.filter((match) => match !== active);
 
   const schoolsBlock = active.programmes.length > 0 ? <SchoolsSection match={active} /> : null;
-  const opportunitiesBlock = <OpportunitiesSection match={active} />;
+
 
   return (
     <div className="min-h-screen bg-pave-paper text-pave-ink">
@@ -109,7 +104,6 @@ export default function ResultsPage() {
             <span className="inline-flex items-center px-3 py-1 rounded-full bg-pave-clay-soft text-pave-clay text-sm">
               {FIT_LABEL[active.fit]}
             </span>
-            <span className="text-sm text-pave-soft">{payLine(active)}</span>
           </div>
 
           <p className="mt-5 text-lg leading-relaxed">{active.path.tagline}</p>
@@ -155,47 +149,7 @@ export default function ResultsPage() {
           ) : null}
         </section>
 
-        {/* Schools first for anyone not yet in tertiary; otherwise jobs first. */}
-        {result.schoolsFirst ? (
-          <>
-            {schoolsBlock}
-            {opportunitiesBlock}
-          </>
-        ) : (
-          <>
-            {opportunitiesBlock}
-            {schoolsBlock}
-          </>
-        )}
-
-        {result.funding.length > 0 ? (
-          <section className="mt-12">
-            <h2 className="font-display text-2xl">Paying for it</h2>
-            <p className="mt-2 text-pave-soft">
-              You said the money is not already covered. Start with these two.
-            </p>
-            <div className="mt-5 space-y-3">
-              {result.funding.map((item) => (
-                <OpportunityRow key={item.id} opportunity={item} />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Next steps */}
-        <section className="mt-12">
-          <h2 className="font-display text-2xl">Do this week</h2>
-          <ol className="mt-5 space-y-4">
-            {active.nextSteps.map((step, position) => (
-              <li key={step} className="flex gap-4">
-                <span className="font-display text-pave-clay text-lg leading-7 tabular-nums">
-                  {String(position + 1).padStart(2, '0')}
-                </span>
-                <span className="leading-relaxed">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {schoolsBlock}
 
         {/* Other paths */}
         {others.length > 0 ? (
@@ -285,65 +239,5 @@ function SchoolsSection({ match }: { match: PathMatch }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function OpportunitiesSection({ match }: { match: PathMatch }) {
-  if (match.opportunities.length === 0) {
-    return (
-      <section className="mt-12">
-        <h2 className="font-display text-2xl">Where to apply</h2>
-        <p className="mt-2 text-pave-soft">
-          We do not have verified openings on this path yet. Start with the route above.
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="mt-12">
-      <h2 className="font-display text-2xl">Where to apply</h2>
-      <p className="mt-2 text-pave-soft">
-        Employers, programmes and the boards where these posts appear. What is open changes weekly —
-        check the source.
-      </p>
-      <div className="mt-5 space-y-3">
-        {match.opportunities.map((opportunity) => (
-          <OpportunityRow key={opportunity.id} opportunity={opportunity} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-const KIND_LABEL: Record<Opportunity['kind'], string> = {
-  employer: 'Employer',
-  internship: 'Placement',
-  programme: 'Programme',
-  board: 'Where posts appear',
-  funding: 'Money',
-};
-
-function OpportunityRow({ opportunity }: { opportunity: Opportunity }) {
-  return (
-    <a
-      href={opportunity.website}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="block rounded-xl border border-pave-line bg-white p-5 hover:border-pave-soft/50 transition-colors pave-focus"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider text-pave-soft">
-            {KIND_LABEL[opportunity.kind]}
-          </p>
-          <p className="mt-1.5 text-lg leading-snug">{opportunity.org}</p>
-          <p className="text-pave-soft">{opportunity.title}</p>
-        </div>
-        <ExternalLink className="w-4 h-4 mt-1 flex-shrink-0 text-pave-soft" />
-      </div>
-      <p className="mt-3 text-pave-soft leading-relaxed">{opportunity.blurb}</p>
-      <p className="mt-2 text-sm text-pave-soft">{opportunity.location}</p>
-    </a>
   );
 }
