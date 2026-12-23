@@ -89,6 +89,12 @@ function AssessmentResultsContent() {
       })).filter(m => m.career !== null)
     : [];
 
+  const interests: Record<string, string> = {
+    Realistic: 'Practical work', Investigative: 'Solving problems', Artistic: 'Creating things',
+    Social: 'Helping people', Enterprising: 'Leading projects', Conventional: 'Organising details',
+  };
+  const strengths = currentResult?.scores?.topRIASEC?.map(name => interests[name]).filter(Boolean);
+
   // Show loading state
   if (isLoading) {
     return (
@@ -138,6 +144,10 @@ function AssessmentResultsContent() {
         </div>
 
         <div className="mx-auto max-w-3xl mb-10 rounded-2xl bg-pave-paper p-5">
+          {!!strengths?.length && <p className="mb-4 text-pave-forest">Strengths to explore · {strengths.join(' · ')}</p>}
+          <h2 className="font-display text-2xl">This week</h2>
+          <p className="mt-2">Find one advert for {displayMatches[0].career?.title}. Pick one skill to try.</p>
+          <Link href="/mentors" className="inline-flex min-h-[44px] items-center text-pave-clay mb-4 underline underline-offset-4">Talk to a mentor</Link>
           <OpportunityList guestAnswers={user?.hasPaths ? undefined : {}} userId={clerkUser?.id} />
         </div>
 
@@ -189,14 +199,6 @@ function AssessmentResultsContent() {
                             <span className="px-3 py-1 bg-background text-xs font-black uppercase border-2 border-black">
                               {career.category}
                             </span>
-                            <span className="px-3 py-1 bg-background text-xs font-black uppercase border-2 border-black">
-                              {(career.salaryMin / 1000000).toFixed(1)}M - {(career.salaryMax / 1000000).toFixed(1)}M RWF
-                            </span>
-                            {career.costAnalysis && (
-                              <span className="px-3 py-1 bg-brutal-blue text-white text-xs font-black uppercase border-2 border-black">
-                                Entry: {(career.costAnalysis.totalCostMin / 1000000).toFixed(1)}M+
-                              </span>
-                            )}
                           </div>
 
                           {/* Match Reasons */}
@@ -361,8 +363,7 @@ function AssessmentResultsContent() {
               showViewAll={false}
             />
             <p className="mt-4 text-sm text-gray-600 font-bold">
-              These institutions offer programs that align with your top career matches.
-              Click "Visit Website" to learn about admission requirements and application processes.
+              Confirm fees and intake dates with the school.
             </p>
           </div>
         )}

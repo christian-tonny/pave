@@ -195,9 +195,6 @@ export default function StudentDashboard() {
                                 <span className="px-2 py-1 bg-brutal-yellow text-xs font-bold uppercase border-2 border-black">
                                   {career.category}
                                 </span>
-                                <span className="text-xs sm:text-sm font-bold text-gray-600">
-                                  {(career.salaryMin / 1000000).toFixed(1)}M - {(career.salaryMax / 1000000).toFixed(1)}M RWF
-                                </span>
                               </div>
                             </div>
                             <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0 hidden sm:block" />
@@ -446,9 +443,6 @@ export default function StudentDashboard() {
                         const career = match.career;
                         if (!career) return null;
 
-                        const matchScore = Math.round(match.matchPercentage);
-                        const matchColor = matchScore >= 70 ? 'bg-brutal-green' : 'bg-brutal-yellow';
-
                         return (
                           <Link
                             key={career._id}
@@ -463,9 +457,6 @@ export default function StudentDashboard() {
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-start justify-between gap-2 mb-1">
                                     <h3 className="text-lg font-black leading-tight">{career.title}</h3>
-                                    <span className={`px-2 py-1 ${matchColor} text-xs font-black border-2 border-black whitespace-nowrap`}>
-                                      {matchScore}%
-                                    </span>
                                   </div>
                                   <p className="text-xs font-bold text-gray-600 mb-2 line-clamp-2">
                                     {career.shortDescription}
@@ -473,9 +464,6 @@ export default function StudentDashboard() {
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="px-2 py-0.5 bg-background text-xs font-bold border border-black">
                                       {career.category}
-                                    </span>
-                                    <span className="text-xs font-bold text-gray-600">
-                                      {(career.salaryMin / 1000000).toFixed(1)}M - {(career.salaryMax / 1000000).toFixed(1)}M RWF
                                     </span>
                                   </div>
                                 </div>

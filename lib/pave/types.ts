@@ -148,11 +148,9 @@ export interface CareerPath {
   places: Place[];
   motives: Motive[];
   risk: Risk[];
-  /**
-   * Typical monthly entry pay in RWF. A curated estimate, not a quote — and null
-   * where the honest answer is "it depends entirely on what you build".
-   */
-  entryPay: { min: number; max: number } | null;
+  today: string;
+  entryPay?: { description: string; source: string; checked: string };
+  resources: { label: string; source: string; checked: string }[];
   /** Concrete first moves, split by whether school comes first. */
   nextSteps: { studying: string[]; working: string[] };
 }
