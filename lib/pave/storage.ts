@@ -1,3 +1,4 @@
+import { isComplete } from './interview';
 import { RESULT_VERSION } from './match';
 import type { Answers } from './types';
 
@@ -61,21 +62,23 @@ export function clearAnswers(userId?: string): void {
   if (!available()) return;
   try {
     window.localStorage.removeItem(answerKey(userId));
+    window.localStorage.removeItem(skillsKey(userId));
     if (userId) return;
-    window.localStorage.removeItem(GUEST_PROFILE);
     window.localStorage.removeItem(VERSION_KEY);
   } catch {
     // Nothing to do.
   }
 }
 
-const GUEST_PROFILE = 'pave.interview.skills.v1';
+function skillsKey(userId?: string) {
+  return 'pave.interview.skills.v1' + (userId ? '.' + userId : '');
+}
 
 export type GuestSkills = { skills: string[]; practice: string[] };
 
-export function loadGuestSkills(): GuestSkills {
+export function loadGuestSkills(userId?: string): GuestSkills {
   try {
-    const data = JSON.parse(window.localStorage.getItem(GUEST_PROFILE) ?? 'null');
+    const data = JSON.parse(window.localStorage.getItem(skillsKey(userId)) ?? 'null');
     if (Array.isArray(data?.skills) && Array.isArray(data?.practice)
       && [...data.skills, ...data.practice].every(value => typeof value === 'string')) return data;
   } catch {
@@ -84,6 +87,21 @@ export function loadGuestSkills(): GuestSkills {
   return { skills: [], practice: [] };
 }
 
-export function saveGuestSkills(profile: GuestSkills) {
-  window.localStorage.setItem(GUEST_PROFILE, JSON.stringify(profile));
+export function saveGuestSkills(profile: GuestSkills, userId?: string) {
+  window.localStorage.setItem(skillsKey(userId), JSON.stringify(profile));
+}
+
+export function profileMode(signedIn: boolean, loading: boolean, user?: { hasPaths?: boolean; role?: string } | null) {
+  if (loading || (signedIn && !user)) return 'loading';
+  return signedIn && user?.hasPaths ? 'account' : 'local';
+}
+
+export async function moveGuestInterview(userId: string,
+  finish: (args: { answers: Answers; importSkills: string[] }) => Promise<boolean>) {
+  const local = loadAnswers(userId);
+  const owner = isComplete(local) ? userId : undefined;
+  const answers = owner ? local : loadAnswers();
+  if (!isComplete(answers)) return;
+  const moved = await finish({ answers, importSkills: loadGuestSkills(owner).skills });
+  if (moved) clearAnswers(owner);
 }

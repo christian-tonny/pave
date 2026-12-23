@@ -15,6 +15,7 @@ export async function student() {
     './_generated/server.js': async () => require('../convex/_generated/server.js'),
     './studentProfiles.ts': async () => require('../convex/studentProfiles.ts'),
     './assessments.ts': async () => require('../convex/assessments.ts'),
+    './users.ts': async () => require('../convex/users.ts'),
   });
   const tokenIdentifier = 'test-student';
   await t.run(ctx => ctx.db.insert('users',{tokenIdentifier, role:'student',email:'test@example.invalid',firstName:'Test',lastName:'Only',createdAt:0}));

@@ -138,12 +138,20 @@ export async function updatePath(ctx: MutationCtx, userId: Id<"users">,
 }
 
 export const finishInterview = mutation({
-  args: { answers: v.record(v.string(), v.array(v.string())) },
-  handler: async (ctx, { answers }) => {
+  args: {
+    answers: v.record(v.string(), v.array(v.string())),
+    importSkills: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, { answers, importSkills }) => {
     const user = await getCurrentUserOrThrow(ctx);
+    if (importSkills && await readPath(ctx)) return false;
     const { matches, completedAt } = scoreInterview(answers);
     const suggestions = matches.map(({ path: { id, title } }) => ({ id, title }));
-    await updatePath(ctx, user._id, { interview: { answers, suggestions, completedAt } });
+    await updatePath(ctx, user._id, {
+      interview: { answers, suggestions, completedAt },
+      ...(importSkills && { skills: skillOptions.filter(skill => importSkills.includes(skill)) }),
+    });
+    return true;
   },
 });
 

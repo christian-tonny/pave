@@ -78,6 +78,9 @@ export const saveResult = mutation({
   args: {
     assessmentId: v.id("assessments"),
     answers: v.record(v.string(), v.number()),
+    // Older clients calculate these too. Never trust their scores.
+    careerMatches: v.optional(v.array(v.any())),
+    scores: v.optional(v.any()),
   },
   handler: async (ctx, { assessmentId, answers }) => {
     const user = await getCurrentUserOrThrow(ctx);

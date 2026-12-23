@@ -17,7 +17,7 @@ function AssessmentResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const resultId = searchParams.get('id');
-  const { user, isLoading: authLoading } = useConvexAuth();
+  const { user, clerkUser, isLoading: authLoading } = useConvexAuth();
   const toast = useToast();
   const [showAllMatches, setShowAllMatches] = useState(false);
 
@@ -67,7 +67,7 @@ function AssessmentResultsContent() {
     }
   };
 
-  const isLoading = authLoading || (user && allResults === undefined);
+  const isLoading = authLoading || (clerkUser && !user) || (user && allResults === undefined);
   const currentResultId = currentResult?._id;
 
   useEffect(() => {
@@ -138,7 +138,7 @@ function AssessmentResultsContent() {
         </div>
 
         <div className="mx-auto max-w-3xl mb-10 rounded-2xl bg-pave-paper p-5">
-          <OpportunityList />
+          <OpportunityList guestAnswers={user?.hasPaths ? undefined : {}} userId={clerkUser?.id} />
         </div>
 
         {/* Results Grid */}

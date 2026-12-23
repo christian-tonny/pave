@@ -33,7 +33,8 @@ export default function StudentDashboard() {
   const savedCareers = useQuery(api.savedCareers.list, user ? {} : "skip");
   const assessmentResults = useQuery(api.assessments.getResults, user ? {} : "skip");
   const quizResults = useQuery(api.quizResults.getUserResults, user ? {} : "skip");
-  const path = useQuery(api.studentProfiles.myPath, user ? {} : "skip");
+  const currentPath = useQuery(api.studentProfiles.myPath, user?.hasPaths ? {} : "skip");
+  const path = user?.hasPaths ? currentPath : null;
   const studentProfile = useQuery(api.studentProfiles.getCurrent, user ? {} : "skip");
   const confirmedBookings = useQuery(api.careerChats.getStudentBookings, user ? { status: "confirmed" } : "skip");
   const deleteResult = useMutation(api.assessments.deleteResult);
@@ -137,7 +138,7 @@ export default function StudentDashboard() {
               <ArrowRight />
             </div>
             <h3 className="text-lg sm:text-xl font-black uppercase">Paths to explore</h3>
-            <p className="font-bold text-gray-700">{path === undefined ? "…" : path
+            <p className="font-bold text-gray-700">{user?.hasPaths && path === undefined ? "…" : path
               ? path.suggestions.map(item => item.title).join(" · ") || "View results"
               : "Start the interview"}</p>
           </Link>

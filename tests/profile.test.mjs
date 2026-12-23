@@ -68,7 +68,10 @@ test('the 25-question assessment saves suggestions atomically and deletion resto
       relatedCareerIds:[],views:0,saves:0,interestProfile:profile.riasec,valueProfile:profile.values,workEnvironment:profile.environment,
     });
   });
-  const {resultId} = await me.mutation(api.assessments.saveResult,{assessmentId,answers});
+  const {resultId} = await me.mutation(api.assessments.saveResult,{
+    assessmentId, answers, careerMatches:[], scores:{topRIASEC:['untrusted']},
+  });
+  assert.ok(!(await me.run(ctx=>ctx.db.get(resultId))).scores.topRIASEC.includes('untrusted'));
   const saved = await me.query(api.studentProfiles.myPath);
   assert.equal(saved.resultId,resultId);
   assert.deepEqual(saved.suggestions.map(s=>s.title).sort(),['Test A','Test B']);

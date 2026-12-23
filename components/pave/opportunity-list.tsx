@@ -10,8 +10,8 @@ import { loadGuestSkills, saveGuestSkills, type GuestSkills } from '@/lib/pave/s
 import type { Answers } from '@/lib/pave/types';
 import { OpportunityDetail } from './opportunity-detail';
 
-export function OpportunityList({ guestAnswers }: { guestAnswers?: Answers }) {
-  const [guest, setGuest] = useState(() => guestAnswers ? loadGuestSkills() : null);
+export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answers; userId?: string }) {
+  const [guest, setGuest] = useState(() => guestAnswers ? loadGuestSkills(userId) : null);
   const account = useQuery(api.studentProfiles.myPath, guest ? 'skip' : {});
   const remote = useQuery(api.studentProfiles.opportunities, guest ? 'skip' : {});
   const saveSkills = useMutation(api.studentProfiles.saveSkills);
@@ -27,7 +27,7 @@ export function OpportunityList({ guestAnswers }: { guestAnswers?: Answers }) {
   if (!profile || result.error) return <p>Finish the assessment first.</p>;
 
   function persist(data: GuestSkills) {
-    saveGuestSkills(data);
+    saveGuestSkills(data, userId);
     setGuest(data);
   }
 

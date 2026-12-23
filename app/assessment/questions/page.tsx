@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { canScoreAssessment } from '@/lib/assessment-algorithm';
+import { canScoreAssessment, calculateProfileFromAnswers, getTop3RIASEC, matchStudentToCareers } from '@/lib/assessment-algorithm';
 import { Spinner } from '@/components/loading-skeleton';
 
 export default function AssessmentQuestionsPage() {
@@ -15,6 +15,8 @@ export default function AssessmentQuestionsPage() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const account = useQuery(api.users.current);
+  const legacyCareers = useQuery(api.careers.list, account && !account.hasPaths ? {} : "skip");
   const assessments = useQuery(api.assessments.list);
   const [error, setError] = useState("");
   const saveResult = useMutation(api.assessments.saveResult);
@@ -94,7 +96,18 @@ export default function AssessmentQuestionsPage() {
 
         setError("");
         try {
-          const result = await saveResult({ assessmentId: assessment._id, answers: updatedAnswers });
+          const payload = { assessmentId: assessment._id, answers: updatedAnswers };
+          let legacy;
+          if (!account?.hasPaths) {
+            const profile = calculateProfileFromAnswers(updatedAnswers);
+            const matches = matchStudentToCareers(profile, legacyCareers ?? [], 25);
+            if (!matches.length) throw new Error("Could not score these answers.");
+            legacy = {
+              scores: { ...profile, topRIASEC: getTop3RIASEC(profile.riasec) },
+              careerMatches: matches.map(({topRIASEC, ...match}) => match),
+            };
+          }
+          const result = await saveResult({ ...payload, ...legacy });
           router.push(`/assessment/results?id=${result.resultId}`);
         } catch {
           setError("We couldn’t save or score your answers. Please try again.");

@@ -4,12 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useUser } from '@clerk/nextjs';
-import { useConvexAuth, useMutation, useQuery } from 'convex/react';
-import { api } from '@/convex/_generated/api';
+import { useInterviewProfile } from '@/lib/hooks/useInterviewProfile';
 import { scoreInterview } from '@/lib/pave/match';
 import { isComplete, visibleQuestions } from '@/lib/pave/interview';
-import { clearAnswers, loadAnswers, saveAnswers } from '@/lib/pave/storage';
+import { clearAnswers, saveAnswers } from '@/lib/pave/storage';
 import type { Answers, InterviewQuestion } from '@/lib/pave/types';
 
 export default function InterviewPage() {
@@ -18,19 +16,14 @@ export default function InterviewPage() {
   const [index, setIndex] = useState(0);
   const [restored, setRestored] = useState(false);
 
-  const { isLoaded, isSignedIn, user } = useUser();
-  const { isLoading: authLoading } = useConvexAuth();
-  const userId = user?.id;
-  const path = useQuery(api.studentProfiles.myPath, isSignedIn ? {} : 'skip');
-  const finish = useMutation(api.studentProfiles.finishInterview);
+  const { path, local, userId, answers: saved, failed, finish } = useInterviewProfile();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!isLoaded || (isSignedIn && (authLoading || path === undefined)) || restored) return;
+    if (!saved || restored) return;
     const retake = new URLSearchParams(window.location.search).has('retake');
-    const saved = loadAnswers(userId);
-    if (!retake && (path || (!isSignedIn && isComplete(saved)))) {
+    if (!retake && (path || isComplete(saved))) {
       router.replace(path?.resultId ? `/assessment/results?id=${path.resultId}` : '/interview/results');
       return;
     }
@@ -39,7 +32,7 @@ export default function InterviewPage() {
     setAnswers(saved);
     setIndex(gap === -1 ? questions.length - 1 : gap);
     setRestored(true);
-  }, [isLoaded, isSignedIn, path, restored, router, authLoading, userId]);
+  }, [saved, path, restored, router]);
 
   const questions = useMemo(() => visibleQuestions(answers), [answers]);
   const total = questions.length;
@@ -69,12 +62,12 @@ export default function InterviewPage() {
       if (isComplete(current)) {
         setSaving(true);
         try {
-          if (isSignedIn) {
+          if (!local) {
             await finish({ answers: current });
             clearAnswers(userId);
           } else {
             scoreInterview(current);
-            if (!saveAnswers(current)) throw new Error('Storage unavailable');
+            if (!saveAnswers(current, userId)) throw new Error('Storage unavailable');
           }
           router.push('/interview/results');
         } catch {
@@ -88,7 +81,7 @@ export default function InterviewPage() {
       const gap = upcoming.findIndex((item) => (current[item.id] ?? []).length === 0);
       if (gap !== -1) setIndex(gap);
     },
-    [index, router, saving, isSignedIn, finish, userId],
+    [index, router, saving, local, finish, userId],
   );
 
   const choose = useCallback(
@@ -142,6 +135,7 @@ export default function InterviewPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [answers, canContinue, choose, goNext, question, saving]);
 
+  if (failed) return <p className="p-6" role="alert">We couldn’t save your interview. <a className="underline" href="/interview">Try again</a></p>;
   if (!restored) {
     return (
       <div className="min-h-screen bg-pave-paper flex items-center justify-center">

@@ -3,16 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, RotateCcw } from 'lucide-react';
-import { useUser } from '@clerk/nextjs';
-import { useQuery } from 'convex/react';
+import { useInterviewProfile } from '@/lib/hooks/useInterviewProfile';
 import { useRouter } from 'next/navigation';
-import { api } from '@/convex/_generated/api';
 import { isComplete } from '@/lib/pave/interview';
 import { scoreInterview } from '@/lib/pave/match';
-import { clearAnswers, loadAnswers } from '@/lib/pave/storage';
+import { clearAnswers } from '@/lib/pave/storage';
 import { OpportunityList } from '@/components/pave/opportunity-list';
 import { SiteFooter } from '@/components/pave/site-footer';
-import type { Answers, InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
+import type { InterviewResult, PathMatch, Programme } from '@/lib/pave/types';
 
 function money(amount: number): string {
   return amount.toLocaleString('en-US');
@@ -26,19 +24,13 @@ function tuitionLine(programme: Programme): string {
 
 export default function ResultsPage() {
   const router = useRouter();
-  const { isLoaded, isSignedIn } = useUser();
-  const path = useQuery(api.studentProfiles.myPath, isSignedIn ? {} : 'skip');
-  const [guest, setGuest] = useState<Answers | null>(null);
+  const { path, local, userId, answers, failed } = useInterviewProfile();
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) setGuest(loadAnswers());
     if (path?.resultId) router.replace(`/assessment/results?id=${path.resultId}`);
-  }, [isLoaded, isSignedIn, path, router]);
+  }, [path, router]);
 
-  const answers = !isLoaded ? null : isSignedIn
-    ? path === undefined || path?.resultId ? null : path?.answers ?? {}
-    : guest;
   const result: InterviewResult | null = useMemo(() => {
     if (!answers || !isComplete(answers)) return null;
     try {
@@ -48,7 +40,8 @@ export default function ResultsPage() {
     }
   }, [answers]);
 
-  if (answers === null) {
+  if (failed) return <p className="p-6" role="alert">We couldn’t save your interview. <a className="underline" href="/interview/results">Try again</a></p>;
+  if (answers === null || path?.resultId) {
     return (
       <div className="min-h-screen bg-pave-paper flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-pave-line border-t-pave-clay rounded-full animate-spin" />
@@ -82,7 +75,10 @@ export default function ResultsPage() {
   return (
     <div className="min-h-screen bg-pave-paper text-pave-ink">
       <div className="container mx-auto max-w-3xl px-4 py-6 sm:py-12">
-        <OpportunityList guestAnswers={isSignedIn ? undefined : answers} />
+        <OpportunityList guestAnswers={local ? answers : undefined} userId={userId} />
+        {!userId && <Link href="/sign-up" className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-pave-clay pave-focus">
+          Create an account to keep my paths <ArrowRight className="w-4 h-4" />
+        </Link>}
 
         <header className="mt-10 border-t border-pave-line pt-8">
           <h1 className="font-display text-2xl sm:text-3xl">Paths to explore</h1>
@@ -151,7 +147,7 @@ export default function ResultsPage() {
             <button
               type="button"
               onClick={() => {
-                if (!isSignedIn) clearAnswers();
+                if (local) clearAnswers(userId);
                 router.push('/interview?retake=1');
               }}
               className="inline-flex items-center gap-2 text-pave-soft hover:text-pave-ink transition-colors pave-focus rounded-md"
