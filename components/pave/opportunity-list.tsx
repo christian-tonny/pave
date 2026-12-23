@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { ArrowRight, Check, ChevronDown } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
-import { opportunitiesFor, skillOptions } from '@/lib/pave/opportunities';
-import { verifyPractice } from '@/lib/pave/practice';
+import { checkedDate, opportunitiesFor, skillOptions, type OpportunityMatch } from '@/lib/pave/opportunities';
+import { nextStep, verifyPractice } from '@/lib/pave/practice';
 import { loadGuestSkills, saveGuestSkills, type GuestSkills } from '@/lib/pave/storage';
 import type { Answers } from '@/lib/pave/types';
-import { OpportunityDetail } from './opportunity-detail';
+import { actionLabel, OpportunityDetail } from './opportunity-detail';
 
 export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answers; userId?: string }) {
   const [guest, setGuest] = useState(() => guestAnswers ? loadGuestSkills(userId) : null);
@@ -90,37 +90,59 @@ export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answe
       ) : (
         <div className="mt-5 space-y-3">
           {!result.matches?.length && <p>No programmes here match those skills yet.</p>}
-          {result.matches?.map(match => {
-            const open = selected === match.id;
-            return (
-              <article key={match.id} className="rounded-2xl border border-pave-line bg-white p-5 sm:p-6">
-                <button type="button" className="block w-full text-left pave-focus" aria-expanded={open}
-                  onClick={() => setSelected(open ? null : match.id)}>
-                  <span className="flex items-center justify-between gap-2 text-sm text-pave-soft">
-                    {match.org} · {match.location}
-                    <ChevronDown className={`w-5 h-5 shrink-0 text-pave-clay transition-transform ${open ? 'rotate-180' : ''}`} />
-                  </span>
-                  <span className="mt-2 block font-display text-xl">{match.title}</span>
-                  <span className="mt-4 block text-sm text-pave-soft">You already have</span>
-                  <span className="mt-1 block text-pave-forest">{match.matched.join(' · ')}</span>
-                  {!open && <span className="mt-4 inline-flex items-center gap-2 text-sm text-pave-clay">
-                    {match.gaps.length === 1 ? `Practise ${match.gaps[0]}` : match.gaps.length
-                      ? `${match.gaps.length} more skills to check` : 'Check the next intake'} <ArrowRight className="w-4 h-4" />
-                  </span>}
-                </button>
-                {open && <OpportunityDetail match={match} practice={profile.practice} onAnswer={async (skill, answer) => {
-                  if (!guest) return practise({id:match.id, skill, answer});
-                  const key = verifyPractice(match, skill, answer);
-                  if (!key) return false;
-                  persist({ ...guest, practice: [...guest.practice, key] });
-                  return true;
-                }} />}
-              </article>
-            );
-          })}
+          {result.matches?.map(match => (
+            <OpportunityCard key={match.id} match={match} practice={profile.practice}
+              open={selected === match.id} onToggle={() => setSelected(selected === match.id ? null : match.id)}
+              onAnswer={async (skill, answer) => {
+                if (!guest) return practise({id:match.id, skill, answer});
+                const key = verifyPractice(match, skill, answer, guest.practice);
+                if (!key) return false;
+                persist({ ...guest, practice: [...guest.practice, key] });
+                return true;
+              }} />
+          ))}
         </div>
       )}
-      {result.limited && <p className="mt-4 text-sm text-pave-soft">Only a few programmes in Rwanda are listed so far.</p>}
+      {result.limited && <p className="mt-4 text-sm text-pave-soft">Only a few opportunities are listed here.</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm text-pave-clay">
+        <a className="py-3 underline underline-offset-4 pave-focus" href="https://www.jobinrwanda.com/">Job in Rwanda</a>
+        <a className="py-3 underline underline-offset-4 pave-focus" href="https://recruitment.mifotra.gov.rw/">MIFOTRA public jobs</a>
+        <span className="text-pave-soft">Checked 23 Dec 2026</span>
+      </div>
     </section>
+  );
+}
+
+export function OpportunityCard({match, open, practice, onToggle, onAnswer}: {
+  match: OpportunityMatch;
+  open: boolean;
+  practice: string[];
+  onToggle: () => void;
+  onAnswer: (skill: string, answer: string) => Promise<boolean>;
+}) {
+  const step = nextStep(match, practice);
+  return (
+    <article className="rounded-2xl border border-pave-line bg-white p-5 sm:p-6">
+      <button type="button" className="block w-full text-left pave-focus" aria-expanded={open} onClick={onToggle}>
+        <span className="flex items-center justify-between gap-2 text-sm text-pave-soft">
+          {match.org} · {match.location}
+          <ChevronDown className={`w-5 h-5 shrink-0 text-pave-clay transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+        <span className="mt-2 block font-display text-xl">{match.title}</span>
+        <span className="mt-2 block text-sm text-pave-clay">
+          {match.status}{match.deadline && ` · Apply by ${checkedDate(match.deadline)}`}
+        </span>
+        <span className="mt-4 block text-sm text-pave-soft">You already have</span>
+        <span className="mt-1 block text-pave-forest">{match.matched.join(' · ')}</span>
+        {!open && <span className="mt-4 inline-flex items-center gap-2 text-sm text-pave-clay">
+          {"skill" in step ? `Practise ${step.skill}` : actionLabel(match)} <ArrowRight className="w-4 h-4" />
+        </span>}
+      </button>
+      <a href={match.source} target="_blank" rel="noopener noreferrer"
+        className="inline-flex min-h-[44px] items-center text-sm text-pave-soft underline underline-offset-4 pave-focus">
+        Source · Checked {checkedDate(match.checked)}
+      </a>
+      {open && <OpportunityDetail match={match} practice={practice} onAnswer={onAnswer} />}
+    </article>
   );
 }

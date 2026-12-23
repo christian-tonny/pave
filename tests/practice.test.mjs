@@ -9,13 +9,13 @@ test('each missing skill has one practice step and a full match points to the so
   const { nextStep } = require('../lib/pave/practice.ts');
   for (const item of listings) {
     for (const skill of item.required) {
-      const skills = item.required.filter(s => s !== skill);
-      const [match] = opportunitiesFor({skills},item.id).matches;
+      const skills = [...item.required.filter(s => s !== skill), ...item.preferred];
+      const [match] = opportunitiesFor({skills},item.id,listings,Date.parse(item.checked)).matches;
       const step = nextStep(match);
       assert.equal(step.skill,skill);
       assert.ok(step.prompt && step.choices.length === 3);
     }
-    const [full] = opportunitiesFor({skills:item.required},item.id).matches;
+    const [full] = opportunitiesFor({skills:item.required},item.id,listings,Date.parse(item.checked)).matches;
     assert.deepEqual(nextStep(full),{ source:item.source });
   }
 });

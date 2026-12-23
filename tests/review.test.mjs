@@ -67,3 +67,71 @@ test('signed-in results wait for authentication and fall back without calling an
   assert.equal(profileMode(true,false,{hasPaths:true}),'account');
   assert.equal(profileMode(false,false,null),'local');
 });
+
+const { listings, opportunitiesFor } = require('../lib/pave/opportunities.ts');
+const { nextStep } = require('../lib/pave/practice.ts');
+test('a completed exercise leads to the next gap and then a real action without certifying skills',async()=>{
+  const {me}=await student();
+  await me.mutation(api.studentProfiles.finishInterview,{answers:interview});
+  const skills=['English','Google Docs','WhatsApp'];
+  await me.mutation(api.studentProfiles.saveSkills,{skills});
+  const [match]=opportunitiesFor({skills},'bridge-volunteer').matches;
+  for(const skill of ['Google Sheets','Google Forms']){
+    const profile=await me.query(api.studentProfiles.myPath);
+    const step=nextStep(match,profile.practice);
+    assert.equal(step.skill,skill);
+    assert.ok(step.learn);
+    assert.equal(await me.mutation(api.studentProfiles.practise,{id:match.id,skill,answer:step.choices[step.correct]}),true);
+  }
+  const saved=await me.query(api.studentProfiles.myPath);
+  assert.deepEqual(saved.skills,skills);
+  assert.equal(nextStep(match,saved.practice).source,match.source);
+});
+
+test('one common app or language alone is not a programme fit',()=>{
+  for (const skill of ['WhatsApp','English']) assert.deepEqual(opportunitiesFor({skills:[skill]}).matches,[]);
+});
+
+test('closed roles, paid internships, rolling volunteer dates and last check are visible before expanding',()=>{
+  const { OpportunityCard } = require('../components/pave/opportunity-list.tsx');
+  const {createElement} = require('react');
+  const {renderToStaticMarkup} = require('react-dom/server');
+  for(const item of listings.slice(0,2)){
+    const [match]=opportunitiesFor({skills:item.required},item.id).matches;
+    const html=renderToStaticMarkup(createElement(OpportunityCard,{match,practice:[],open:false}));
+    assert.match(html,/23 Dec 2026/);
+    if(item.id==='nar-internship'){
+      assert.match(html,/no open roles right now/i);
+      assert.match(html,/paid internship/i);
+      assert.doesNotMatch(html,/apply now/i);
+    }else{
+      assert.match(html,/February to April/);
+      assert.match(html,/rolling/i);
+    }
+  }
+});
+
+test('specialist roles need relevant experience and expire at midnight in Kigali',()=>{
+  const nurse=listings.find(item=>item.id==='medx-nurse');
+  assert.ok(nurse);
+  const find=(skills,at)=>opportunitiesFor({skills},nurse.id,listings,Date.parse(at)).matches;
+  assert.equal(find(['English','Communication','Computer basics'],'2026-12-23').length,0);
+  assert.equal(find(nurse.required,'2027-01-08T21:59Z').length,1);
+  assert.equal(find(nurse.required,'2027-01-08T22:00Z').length,0);
+  const course=opportunitiesFor({skills:['Welding','Workshop safety']}).matches[0];
+  assert.equal(course.action,'learn');
+});
+
+test('after practice the student can ask a mentor and apply only where available',()=>{
+  const { OpportunityDetail } = require('../components/pave/opportunity-detail.tsx');
+  const {createElement} = require('react');
+  const {renderToStaticMarkup} = require('react-dom/server');
+  for (const item of listings.slice(0,2)){
+    const [match]=opportunitiesFor({skills:item.required.slice(0,-1)},item.id).matches;
+    const html=renderToStaticMarkup(createElement(OpportunityDetail,{match,practice:[nextStep(match).key]}));
+    assert.match(html,/href="\/mentors"/);
+    assert.ok(html.includes(item.source));
+    if(item.id==='nar-internship') assert.doesNotMatch(html,/Apply/);
+    else assert.match(html,/Apply/);
+  }
+});

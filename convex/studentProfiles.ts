@@ -205,7 +205,7 @@ export const practise = mutation({
     const path = await readPath(ctx);
     if (!path) throw new Error("Finish the assessment first.");
     const match = opportunitiesFor(path, id).matches?.[0];
-    const key = verifyPractice(match, skill, answer);
+    const key = verifyPractice(match, skill, answer, path.practice);
     if (!key) return false;
     if (!path.practice.includes(key)) {
       await updatePath(ctx, user._id, { practice: [...path.practice, key] });

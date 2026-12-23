@@ -15,7 +15,7 @@ test('the Rwanda index is dated and sourced, with no placeholder employers or in
   assert.ok(listings.length > 0);
   for (const listing of listings) {
     assert.equal(listing.country, 'RW');
-    assert.match(listing.source, /^https:\/\/(www\.bridge2charity\.org\/volunteer|neveragainrwanda\.org\/careers)$/);
+    assert.match(listing.source, /^https:\/\/(www\.bridge2charity\.org\/volunteer|neveragainrwanda\.org\/careers|www\.jobinrwanda\.com\/job\/[a-z0-9-]+|www\.elearning\.rtb\.gov\.rw\/course\/view\.php\?id=492)$/);
     assert.match(listing.checked, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(listing.required.length);
   }
@@ -35,16 +35,17 @@ test('saved skills return only hits, with gaps for the selected programme and no
   assert.deepEqual((await me.query(api.studentProfiles.opportunities,{id:'unknown'})).matches,[]);
   assert.equal((await t.query(api.studentProfiles.opportunities,{})).error,'Finish the assessment first.');
   await me.mutation(api.studentProfiles.finishInterview,{answers:{...interview,stage:['in-tertiary'],field:['education']}});
-  assert.equal((await me.query(api.studentProfiles.opportunities,{})).matches.length,2);
+  await me.mutation(api.studentProfiles.saveSkills,{skills:['English','Research','Communication','WhatsApp','Google Docs']});
+  assert.deepEqual((await me.query(api.studentProfiles.opportunities,{})).matches.map(m=>m.id).sort(),['bridge-volunteer','nar-internship']);
 });
 
 test('sparse data stays sparse and similarly named skills do not count', () => {
-  const fake = { id:'test-only', country:'RW',required:['Java','Team work'],preferred:[] };
-  const profile = {skills:['JavaScript',' TEAM  work ', 'team work']};
+  const fake = { id:'test-only', country:'RW',required:['Java','Team work','Design'],preferred:[] };
+  const profile = {skills:['JavaScript',' TEAM  work ', 'team work','Design']};
   for (const index of [[],[{...fake,country:'US'}],[{...fake, required:[]}]]) {
     assert.deepEqual(opportunitiesFor(profile, undefined, index),{limited:true,matches:[]});
   }
   const {matches} = opportunitiesFor(profile,undefined,[fake]);
-  assert.deepEqual(matches[0].matched,['Team work']);
+  assert.deepEqual(matches[0].matched,['Team work','Design']);
   assert.deepEqual(matches[0].gaps,['Java']);
 });
