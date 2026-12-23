@@ -74,7 +74,7 @@ function skillsKey(userId?: string) {
   return 'pave.interview.skills.v1' + (userId ? '.' + userId : '');
 }
 
-export type GuestSkills = { skills: string[]; practice: string[] };
+export type GuestSkills = { skills: string[]; practice: string[]; responses?: Record<string, string> };
 
 export function loadGuestSkills(userId?: string): GuestSkills {
   try {
@@ -97,11 +97,13 @@ export function profileMode(signedIn: boolean, loading: boolean, user?: { hasPat
 }
 
 export async function moveGuestInterview(userId: string,
-  finish: (args: { answers: Answers; importSkills: string[] }) => Promise<boolean>) {
+  finish: (args: { answers: Answers; importSkills: string[]; responses: Record<string, string> }) => Promise<boolean>) {
   const local = loadAnswers(userId);
   const owner = isComplete(local) ? userId : undefined;
   const answers = owner ? local : loadAnswers();
   if (!isComplete(answers)) return;
-  const moved = await finish({ answers, importSkills: loadGuestSkills(owner).skills });
+  const { skills, responses = {} } = loadGuestSkills(owner);
+  const moved = await finish({ answers, importSkills: skills, responses });
   if (moved) clearAnswers(owner);
+  return moved;
 }

@@ -47,7 +47,7 @@ test('a finished guest run moves once at sign-in, after a successful save, witho
     await assert.rejects(moveGuestInterview('test-student',async()=>{throw Error('offline')}),/offline/);
     assert.deepEqual(loadAnswers(),interview);
     const save = args=>me.mutation(api.studentProfiles.finishInterview,args);
-    await moveGuestInterview('test-student',save);
+    assert.equal(await moveGuestInterview('test-student',save),true);
     assert.deepEqual(loadAnswers(),{});
     const saved = await me.query(api.studentProfiles.myPath);
     assert.deepEqual(saved.answers,interview);
@@ -134,4 +134,36 @@ test('after practice the student can ask a mentor and apply only where available
     if(item.id==='nar-internship') assert.doesNotMatch(html,/Apply/);
     else assert.match(html,/Apply/);
   }
+});
+
+test('every path offers a task for today, weekly actions and a source for any starting pay',()=>{
+  const {PATHS} = require('../lib/pave/paths.ts');
+  for (const path of PATHS) {
+    assert.ok(path.today && path.today.length < 110, path.title);
+    assert.ok(path.nextSteps.studying.length && path.nextSteps.working.length);
+    if (path.entryPay) assert.match(path.entryPay.source,/^https:\/\//);
+  }
+  assert.ok(PATHS.find(path=>path.id==='teaching').entryPay);
+});
+
+test('a guest keeps only exercises with correct answers when signing in',async()=>{
+  const {me}=await student();
+  const data=new Map();
+  global.window={localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+  try {
+    saveAnswers(interview);
+    const skills=['English','Google Docs','WhatsApp'];
+    const practice=['bridge-volunteer:Google Sheets:v1','bridge-volunteer:Google Forms:v1'];
+    saveGuestSkills({skills,practice,responses:{[practice[0]]:'=SUM(B2:B5)',[practice[1]]:'Checkboxes'}});
+    await moveGuestInterview('test-student',args=>me.mutation(api.studentProfiles.finishInterview,args));
+    const path=await me.query(api.studentProfiles.myPath);
+    assert.deepEqual(path.practice,practice.slice(0,1));
+    assert.deepEqual(path.skills,skills);
+  } finally {delete global.window}
+});
+
+test('a closed programme never outranks a usable next step',()=>{
+  const skills=['English','Research','Computer basics','Communication','Google Docs','WhatsApp'];
+  const {matches}=opportunitiesFor({skills});
+  assert.equal(matches[0].id,'bridge-volunteer');
 });

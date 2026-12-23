@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { ArrowRight, Check, ChevronDown } from 'lucide-react';
 import { api } from '@/convex/_generated/api';
@@ -11,6 +11,7 @@ import type { Answers } from '@/lib/pave/types';
 import { actionLabel, OpportunityDetail } from './opportunity-detail';
 
 export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answers; userId?: string }) {
+  const section = useRef<HTMLElement>(null);
   const [guest, setGuest] = useState(() => guestAnswers ? loadGuestSkills(userId) : null);
   const account = useQuery(api.studentProfiles.myPath, guest ? 'skip' : {});
   const remote = useQuery(api.studentProfiles.opportunities, guest ? 'skip' : {});
@@ -39,6 +40,7 @@ export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answe
       else await saveSkills({ skills });
       setEditing(null);
       setSelected(null);
+      requestAnimationFrame(() => section.current?.scrollIntoView({block:'start'}));
     } catch {
       setError('We couldn’t save your skills. Please try again.');
     } finally {
@@ -49,7 +51,7 @@ export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answe
   const choices = editing ?? profile.skills;
   const showChoices = editing !== null || profile.skills.length === 0;
   return (
-    <section className="text-pave-ink">
+    <section ref={section} className="scroll-mt-20 text-pave-ink">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs uppercase tracking-[0.2em] text-pave-clay">Opportunities in Rwanda</p>
         {!showChoices && (
@@ -89,7 +91,15 @@ export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answe
         </>
       ) : (
         <div className="mt-5 space-y-3">
-          {!result.matches?.length && <p>No programmes here match those skills yet.</p>}
+          {!result.matches?.length && <>
+            <p>No programmes here match those skills yet.</p>
+            {choices.includes('Nursing') && <a href="https://kfh.rw/educationtrainingdirectorate/" className="block py-3 text-pave-clay underline pave-focus">
+              King Faisal Hospital placements · Checked 23 Dec 2026
+            </a>}
+            {choices.includes('Welding') && <a href="https://www.elearning.rtb.gov.rw/course/view.php?id=492" className="block py-3 text-pave-clay underline pave-focus">
+              RTB welding module · Checked 23 Dec 2026
+            </a>}
+          </>}
           {result.matches?.map(match => (
             <OpportunityCard key={match.id} match={match} practice={profile.practice}
               open={selected === match.id} onToggle={() => setSelected(selected === match.id ? null : match.id)}
@@ -97,7 +107,7 @@ export function OpportunityList({ guestAnswers, userId }: { guestAnswers?: Answe
                 if (!guest) return practise({id:match.id, skill, answer});
                 const key = verifyPractice(match, skill, answer, guest.practice);
                 if (!key) return false;
-                persist({ ...guest, practice: [...guest.practice, key] });
+                persist({ ...guest, practice: [...guest.practice, key], responses: { ...guest.responses, [key]: answer } });
                 return true;
               }} />
           ))}

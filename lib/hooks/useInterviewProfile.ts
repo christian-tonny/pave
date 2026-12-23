@@ -3,7 +3,7 @@ import { useUser } from '@clerk/nextjs';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { isComplete } from '@/lib/pave/interview';
-import { loadAnswers, moveGuestInterview, profileMode, saveAnswers, saveGuestSkills } from '@/lib/pave/storage';
+import { loadAnswers, moveGuestInterview, profileMode, saveAnswers, saveGuestSkills, loadGuestSkills } from '@/lib/pave/storage';
 import type { Answers } from '@/lib/pave/types';
 
 // users.current exists on both deployments. Do not subscribe to a new function
@@ -24,12 +24,15 @@ export function useInterviewProfile() {
     let active = true;
     async function restore() {
       if (userId && !path) {
-        await moveGuestInterview(userId, mode === 'account' ? finish : async ({ answers, importSkills }) => {
+        const imported = await moveGuestInterview(userId, mode === 'account' ? finish : async ({ answers }) => {
           if (isComplete(loadAnswers(userId))) return false;
-          saveGuestSkills({skills:importSkills, practice:[]}, userId);
+          saveGuestSkills(loadGuestSkills(), userId);
           if (!saveAnswers(answers, userId)) throw new Error('Could not save the interview.');
           return true;
         });
+        // A successful import can resolve before the subscription receives the path.
+        // Let the next query result restore the page instead of starting a new interview.
+        if (imported && mode === 'account') return;
       }
       if (active) setRestored({owner:userId, answers: loadAnswers(userId)});
     }
@@ -39,6 +42,6 @@ export function useInterviewProfile() {
 
   const local = mode === 'local';
   const ready = mode !== 'loading' && (local || path !== undefined) && restored && restored.owner === userId;
-  const answers = ready ? (local ? restored.answers : path?.answers ?? {}) : null;
+  const answers = ready ? (local ? restored.answers : path?.answers ?? restored.answers) : null;
   return { path, local, userId, answers, failed, finish };
 }

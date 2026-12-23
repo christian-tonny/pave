@@ -130,7 +130,8 @@ export function opportunitiesFor(profile: Profile | null, id?: string, index = l
     const rank = item.preferred.length
       ? 0.75 * coverage + 0.25 * preferred.length / item.preferred.length : coverage;
     return [{ ...item, matched: [...required, ...preferred], gaps: item.required.filter(skill => !has(skill)), rank }];
-  }).sort((a, b) => b.rank - a.rank).map(({rank, ...match}) => match);
+  }).sort((a, b) => Number(a.action === 'closed') - Number(b.action === 'closed') || b.rank - a.rank)
+    .map(({rank, ...match}) => match);
   return { limited: local.length < 10, matches };
 }
 

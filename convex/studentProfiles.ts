@@ -1,4 +1,4 @@
-import { verifyPractice } from "../lib/pave/practice";
+import { nextStep, verifyPractice } from "../lib/pave/practice";
 import { opportunitiesFor, skillOptions } from "../lib/pave/opportunities";
 import type { Id, Doc } from "./_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
@@ -141,15 +141,28 @@ export const finishInterview = mutation({
   args: {
     answers: v.record(v.string(), v.array(v.string())),
     importSkills: v.optional(v.array(v.string())),
+    responses: v.optional(v.record(v.string(), v.string())),
   },
-  handler: async (ctx, { answers, importSkills }) => {
+  handler: async (ctx, { answers, importSkills, responses }) => {
     const user = await getCurrentUserOrThrow(ctx);
     if (importSkills && await readPath(ctx)) return false;
     const { matches, completedAt } = scoreInterview(answers);
     const suggestions = matches.map(({ path: { id, title } }) => ({ id, title }));
+    const skills = skillOptions.filter(skill => importSkills?.includes(skill));
+    const practice: string[] = [];
+    // Replay the answers in gap order. A browser's completion flags aren't proof.
+    if (importSkills && responses) {
+      for (const match of opportunitiesFor({ answers, skills }).matches ?? []) {
+        for (const skill of match.gaps) {
+          const step = nextStep(match, practice);
+          if (!('skill' in step) || !verifyPractice(match, skill, responses[step.key], practice)) break;
+          practice.push(step.key);
+        }
+      }
+    }
     await updatePath(ctx, user._id, {
       interview: { answers, suggestions, completedAt },
-      ...(importSkills && { skills: skillOptions.filter(skill => importSkills.includes(skill)) }),
+      ...(importSkills && { skills, practice }),
     });
     return true;
   },
