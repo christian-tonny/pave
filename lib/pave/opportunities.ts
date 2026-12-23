@@ -77,7 +77,7 @@ export const listings: Listing[] = [
   },
   {
     id: 'ughe-comms', country: 'RW', org: 'University of Global Health Equity',
-    title: 'Communications and MedEdAfrica intern', location: 'Kigali',
+    title: 'Communications and MedEdAfrica intern', location: 'Kigali or remote',
     status: 'Internship', action: 'apply', deadline: '2027-01-21',
     details: 'For postgraduates or people who graduated in the last two years in communications or a related field. Bring an example of design, photography or video editing.',
     source: 'https://www.jobinrwanda.com/job/communications-and-mededafrica-intern', checked: '2026-12-23',
@@ -88,7 +88,7 @@ export const listings: Listing[] = [
   },
   {
     id: 'ughe-research', country: 'RW', org: 'University of Global Health Equity',
-    title: 'Research and MedEdAfrica intern', location: 'Kigali',
+    title: 'Research and MedEdAfrica intern', location: 'Kigali or remote',
     status: 'Internship', action: 'apply', deadline: '2027-01-18',
     details: 'For health postgraduates or people who graduated in the last two years in a related field. Research experience is required.',
     source: 'https://www.jobinrwanda.com/job/research-and-mededafrica-intern', checked: '2026-12-23',

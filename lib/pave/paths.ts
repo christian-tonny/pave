@@ -534,7 +534,7 @@ export const PATHS: CareerPath[] = [
     resources: [
       { label: 'RTB welding module', source: 'https://www.elearning.rtb.gov.rw/course/view.php?id=492', checked: '2026-12-23' },
       { label: 'Rwanda Energy Group careers', source: 'https://www.reg.rw/jobs/current', checked: '2026-12-23' },
-      { label: 'Ampersand Rwanda careers', source: 'https://ampersand-rwanda-ltd.breezy.hr/', checked: '2026-12-23' },
+      { label: 'Ampersand Rwanda careers', source: 'https://ampersand-energy.breezy.hr/', checked: '2026-12-23' },
     ],
     routes: [
       {
